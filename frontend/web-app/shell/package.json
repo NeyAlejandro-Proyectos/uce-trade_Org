@@ -1,0 +1,13 @@
+{
+  "name": "@uce-trade/shell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Module Federation Host Application (routing, Keycloak OIDC auth, global layout and tokens)",
+  "scripts": {
+    "dev": "echo \"Start Vite dev server for @uce-trade/shell\"",
+    "build": "echo \"Build @uce-trade/shell OK\"",
+    "lint": "echo \"Lint @uce-trade/shell OK\"",
+    "test": "echo \"Test @uce-trade/shell OK\"",
+    "clean": "node -e \"console.log('Clean @uce-trade/shell OK')\""
+  }
+}

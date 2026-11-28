@@ -1,0 +1,4 @@
+# Base GraphQL schema for UCE Trade Modular Monolith (UT-17, TC-03)
+type Query {
+    health: String!
+}

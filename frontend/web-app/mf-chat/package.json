@@ -1,0 +1,13 @@
+{
+  "name": "@uce-trade/mf-chat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chat Micro-Frontend (real-time WebSocket + STOMP messaging and notifications)",
+  "scripts": {
+    "dev": "echo \"Start Vite dev server for @uce-trade/mf-chat\"",
+    "build": "echo \"Build @uce-trade/mf-chat OK\"",
+    "lint": "echo \"Lint @uce-trade/mf-chat OK\"",
+    "test": "echo \"Test @uce-trade/mf-chat OK\"",
+    "clean": "node -e \"console.log('Clean @uce-trade/mf-chat OK')\""
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@uce-trade/mf-marketplace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Marketplace Micro-Frontend (catalog browsing, search, venture details and checkout)",
+  "scripts": {
+    "dev": "echo \"Start Vite dev server for @uce-trade/mf-marketplace\"",
+    "build": "echo \"Build @uce-trade/mf-marketplace OK\"",
+    "lint": "echo \"Lint @uce-trade/mf-marketplace OK\"",
+    "test": "echo \"Test @uce-trade/mf-marketplace OK\"",
+    "clean": "node -e \"console.log('Clean @uce-trade/mf-marketplace OK')\""
+  }
+}

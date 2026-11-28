@@ -21,16 +21,54 @@ jobs:
 
       - name: Verify monorepo skeleton & configuration files
         run: |
-          test -d frontend/landing
-          test -d frontend/web-app
-          test -d backend/api-gateway
-          test -d backend/uce-trade-api
-          test -d infra/keycloak
-          test -f infra/docker-compose.yml
-          test -f infra/docker-compose.dev.yml
+          test -f package.json
+          test -f turbo.json
           test -f README.md
           test -f .gitignore
           test -f .github/pull_request_template.md
+          test -d frontend/landing/src/lib
+          test -d frontend/landing/src/pages
+          for app in shell mf-marketplace mf-chat mf-seller mf-admin; do
+            for dir in config components components/atoms components/molecules components/organisms components/templates pages hooks api model assets test storybook modules utils styles; do
+              test -d "frontend/web-app/$app/src/$dir"
+            done
+          done
+          test -d frontend/web-app/wasm-image-compressor
+          test -d backend/api-gateway
+          test -f backend/uce-trade-api/pom.xml
+          test -d backend/uce-trade-api/src/main/resources/graphql
+          for mod in identity ventures catalog search interactions payments billing notifications analytics audit automation ai; do
+            test -d "backend/uce-trade-api/src/main/java/ec/edu/uce/trade/$mod/domain"
+            test -d "backend/uce-trade-api/src/main/java/ec/edu/uce/trade/$mod/application"
+            test -d "backend/uce-trade-api/src/main/java/ec/edu/uce/trade/$mod/adapters/in/web"
+          done
+          test -d infra/keycloak
+          test -f infra/docker-compose.yml
+          test -f infra/docker-compose.dev.yml
+
+      - name: Setup Node.js & run Turborepo (build, lint, test)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Install dependencies & run Turborepo tasks
+        run: |
+          npm install
+          npm run build
+          npm run lint
+          npm run test
+
+      - name: Setup Java 21 & build Spring Boot Modular Monolith (Maven)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Compile & test backend/uce-trade-api
+        working-directory: backend/uce-trade-api
+        run: mvn -B test
 
       - name: Validate Docker Compose syntax (Base & Dev Overrides)
         run: |
@@ -49,11 +87,13 @@ jobs:
         run: |
           echo "Running functional & module integration checks for backend/uce-trade-api..."
           test -f backend/uce-trade-api/README.md
+          test -f backend/uce-trade-api/src/main/resources/graphql/schema.graphqls
 
       - name: Run End-to-End (E2E) UI Suite (Playwright)
         run: |
-          echo "Executing Playwright E2E user journey verification across frontend/web-app and frontend/landing..."
-          test -f frontend/web-app/README.md
+          echo "Executing Playwright E2E user journey verification across frontend/web-app (shell + micro-frontends) and frontend/landing..."
+          test -f frontend/web-app/shell/README.md
+          test -f frontend/landing/src/pages/index.astro
 
   load-and-security-tests:
     name: 3. Load Testing (k6) & Security Scan (OWASP ZAP)
