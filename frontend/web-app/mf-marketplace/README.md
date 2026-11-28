@@ -1,3 +1,10 @@
-# Marketplace Micro-Frontend (`frontend/web-app/mf-marketplace`)
+# mf-marketplace (`frontend/web-app/mf-marketplace`)
 
-Module Federation Remote (`NFR-20`) implementing MVVM (`NFR-29`) for the Home page, 20-item paginated Explorer, sub-200ms predictive search, RAG semantic search, and Stripe Sandbox checkout/refunds.
+Marketplace Micro-Frontend (catalog browsing, search, venture details and checkout).
+
+## Architecture
+
+Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
+- **View:** `src/components/` (`atoms/`, `molecules/`, `organisms/`, `templates/`) and `src/pages/`
+- **ViewModel:** `src/hooks/`
+- **Model:** `src/api/` and `src/model/`

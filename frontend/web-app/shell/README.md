@@ -1,3 +1,10 @@
-# Shell Host Micro-Frontend (`frontend/web-app/shell`)
+# shell (`frontend/web-app/shell`)
 
-Module Federation Host (`NFR-20`) managing Keycloak OAuth 2.0 / OIDC session state, global layout, role-protected routing, and dynamic loading of `mf-marketplace`, `mf-chat`, `mf-seller`, and `mf-admin`.
+Module Federation Host Application (routing, Keycloak OIDC auth, global layout and tokens).
+
+## Architecture
+
+Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
+- **View:** `src/components/` (`atoms/`, `molecules/`, `organisms/`, `templates/`) and `src/pages/`
+- **ViewModel:** `src/hooks/`
+- **Model:** `src/api/` and `src/model/`

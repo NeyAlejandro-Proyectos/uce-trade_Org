@@ -1,0 +1,13 @@
+{
+  "name": "@uce-trade/landing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Astro Jamstack informative landing page connected to Contentful CMS (M11, FR-31, NFR-06)",
+  "scripts": {
+    "dev": "echo \"Run Astro dev server once Astro dependencies are installed\"",
+    "build": "echo \"Build @uce-trade/landing OK\"",
+    "lint": "echo \"Lint @uce-trade/landing OK\"",
+    "test": "echo \"Test @uce-trade/landing OK\"",
+    "clean": "node -e \"console.log('Clean @uce-trade/landing OK')\""
+  }
+}

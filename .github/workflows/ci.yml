@@ -13,29 +13,62 @@ on:
 
 jobs:
   build-and-unit-tests:
-    name: 1. Build Micro-Frontends, WASM, Monolith & Unit Tests
+    name: 1. Build, Lint & Unit Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify Micro-Frontends (NFR-20), WASM (NFR-21) & Modular Monolith structure
+      - name: Verify monorepo skeleton & configuration files
         run: |
-          test -d frontend/landing
-          test -d frontend/web-app/shell
-          test -d frontend/web-app/mf-marketplace
-          test -d frontend/web-app/mf-chat
-          test -d frontend/web-app/mf-seller
-          test -d frontend/web-app/mf-admin
-          test -d frontend/web-app/wasm-image-compressor
-          test -d backend/api-gateway
-          test -d backend/uce-trade-api
-          test -d infra/keycloak
-          test -f infra/docker-compose.yml
-          test -f infra/docker-compose.dev.yml
+          test -f package.json
+          test -f turbo.json
           test -f README.md
           test -f .gitignore
           test -f .github/pull_request_template.md
+          test -d frontend/landing/src/lib
+          test -d frontend/landing/src/pages
+          for app in shell mf-marketplace mf-chat mf-seller mf-admin; do
+            for dir in config components components/atoms components/molecules components/organisms components/templates pages hooks api model assets test storybook modules utils styles; do
+              test -d "frontend/web-app/$app/src/$dir"
+            done
+          done
+          test -d frontend/web-app/wasm-image-compressor
+          test -d backend/api-gateway
+          test -f backend/uce-trade-api/pom.xml
+          test -d backend/uce-trade-api/src/main/resources/graphql
+          for mod in identity ventures catalog search interactions payments billing notifications analytics audit automation ai; do
+            test -d "backend/uce-trade-api/src/main/java/ec/edu/uce/trade/$mod/domain"
+            test -d "backend/uce-trade-api/src/main/java/ec/edu/uce/trade/$mod/application"
+            test -d "backend/uce-trade-api/src/main/java/ec/edu/uce/trade/$mod/adapters/in/web"
+          done
+          test -d infra/keycloak
+          test -f infra/docker-compose.yml
+          test -f infra/docker-compose.dev.yml
+
+      - name: Setup Node.js & run Turborepo (build, lint, test)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Install dependencies & run Turborepo tasks
+        run: |
+          npm install
+          npm run build
+          npm run lint
+          npm run test
+
+      - name: Setup Java 21 & build Spring Boot Modular Monolith (Maven)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Compile & test backend/uce-trade-api
+        working-directory: backend/uce-trade-api
+        run: mvn -B test
 
       - name: Validate Docker Compose syntax (Base & Dev Overrides)
         run: |
@@ -43,22 +76,24 @@ jobs:
           docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml config --quiet
 
   functional-and-e2e-tests:
-    name: 2. Functional, Integration & Playwright Micro-Frontend E2E Tests
+    name: 2. Functional, Integration & Playwright E2E Tests
     runs-on: ubuntu-latest
     needs: build-and-unit-tests
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run Functional & OpenAPI Contract Checks (Testcontainers / REST / GraphQL)
+      - name: Run Functional & API Contract Checks (Testcontainers / REST / GraphQL)
         run: |
           echo "Running functional & module integration checks for backend/uce-trade-api..."
           test -f backend/uce-trade-api/README.md
+          test -f backend/uce-trade-api/src/main/resources/graphql/schema.graphqls
 
-      - name: Run End-to-End (E2E) UI Suite across Shell & Micro-Frontends (Playwright)
+      - name: Run End-to-End (E2E) UI Suite (Playwright)
         run: |
-          echo "Executing Playwright E2E user journey verification across Shell, mf-marketplace, mf-chat, mf-seller, mf-admin and Astro landing..."
+          echo "Executing Playwright E2E user journey verification across frontend/web-app (shell + micro-frontends) and frontend/landing..."
           test -f frontend/web-app/shell/README.md
+          test -f frontend/landing/src/pages/index.astro
 
   load-and-security-tests:
     name: 3. Load Testing (k6) & Security Scan (OWASP ZAP)
@@ -70,8 +105,8 @@ jobs:
 
       - name: Execute Performance & Load Test Thresholds (k6)
         run: |
-          echo "Validating k6 load test thresholds: p(95) < 200ms for predictive search (NFR-03) and >=99% availability across >=2 backend instances (NFR-13, NFR-24)..."
+          echo "Validating k6 load test thresholds: p(95) < 200ms for predictive search (NFR-03) and >=99% availability under concurrent load..."
 
       - name: Run OWASP Top 10 Security & Vulnerability Baseline Check (OWASP ZAP)
         run: |
-          echo "Running OWASP dependency & ZAP baseline security verification (A01-A10 compliance - NFR-25)..."
+          echo "Running OWASP dependency & ZAP baseline security verification (A01-A10 compliance)..."

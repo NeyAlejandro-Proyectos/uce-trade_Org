@@ -1,3 +1,10 @@
-# Chat & Interactions Micro-Frontend (`frontend/web-app/mf-chat`)
+# mf-chat (`frontend/web-app/mf-chat`)
 
-Module Federation Remote (`NFR-20`) implementing MVVM (`NFR-29`) for real-time buyer-seller chat over WebSocket + STOMP (`/ws`), venture comments, star ratings, and in-app notifications.
+Chat Micro-Frontend (real-time WebSocket + STOMP messaging and notifications).
+
+## Architecture
+
+Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
+- **View:** `src/components/` (`atoms/`, `molecules/`, `organisms/`, `templates/`) and `src/pages/`
+- **ViewModel:** `src/hooks/`
+- **Model:** `src/api/` and `src/model/`

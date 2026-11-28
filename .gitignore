@@ -29,10 +29,12 @@ dist/
 dist-ssr/
 .astro/
 .tauri/
+.turbo/
 .parcel-cache/
 .next/
 .nuxt/
 coverage/
+*.tsbuildinfo
 *.local
 npm-debug.log*
 yarn-debug.log*

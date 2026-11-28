@@ -1,0 +1,25 @@
+---
+/**
+ * UCE Trade Jamstack Landing Page (M11, UT-13, FR-31, NFR-06).
+ * Content is sourced from Contentful via src/lib/contentful.ts.
+ */
+import { contentfulConfig } from "../lib/contentful";
+
+const pageTitle = "UCE Trade — Community Marketplace";
+const isCmsConfigured = Boolean(contentfulConfig.spaceId);
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <main>
+      <h1>UCE Trade</h1>
+      <p>Multi-platform community marketplace for the Universidad Central del Ecuador (UCE).</p>
+      <p>Contentful CMS configured: {isCmsConfigured ? "Yes" : "Pending environment variables"}</p>
+    </main>
+  </body>
+</html>

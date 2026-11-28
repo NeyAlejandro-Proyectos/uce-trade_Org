@@ -1,0 +1,28 @@
+{
+  "name": "uce-trade-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "UCE Trade multi-platform community marketplace monorepo managed with Turborepo",
+  "packageManager": "npm@11.19.1",
+  "workspaces": [
+    "frontend/landing",
+    "frontend/web-app/shell",
+    "frontend/web-app/mf-marketplace",
+    "frontend/web-app/mf-chat",
+    "frontend/web-app/mf-seller",
+    "frontend/web-app/mf-admin"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
