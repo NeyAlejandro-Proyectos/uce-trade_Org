@@ -1,11 +1,5 @@
-import TextInput from './components/atoms/TextInput';
-import Button from './components/atoms/Button';
+import StudentSignUpPage from './pages/StudentSignUpPage';
 
-export default function App(){
-    return (
-        <div style={{ maxWidth: 400, margin: '40px auto' }}>
-            <TextInput label="Email" type="email" />
-            <Button>Sign up</Button>
-        </div>
-    )
+export default function App() {
+    return <StudentSignUpPage />;
 }
