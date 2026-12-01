@@ -1,14 +1,48 @@
 {
   "info": {
-    "_postman_id": "7957f3db-a8fb-4c37-81ba-a770a747869e",
+    "_postman_id": "7e640463-5fca-461c-8150-9ea1e895164f",
     "name": "UCE Trade API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "59028894"
+    "_exporter_id": "59028894",
+    "_collection_link": "https://go.postman.co/collection/59028894-7e640463-5fca-461c-8150-9ea1e895164f?source=collection_link"
   },
   "item": [
     {
       "name": "01 - Auth & Users",
       "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Juan Mancero\",\n  \"email\": \"jmancero@uce.edu.ec\",\n  \"password\": \"UceTrade2026!\",\n  \"accountType\": \"STUDENT\",\n  \"faculty\": \"Facultad de Ingenieria y Ciencias Aplicadas\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Registers a new user in Keycloak (Admin API) and persists the profile in PostgreSQL.\n\n- Supports `accountType: \"STUDENT\"` (requires valid `@uce.edu.ec` email and `faculty`, assigns `UCE_STUDENT` role) or `accountType: \"CLIENT\"` (requires valid non-`@uce.edu.ec` email, assigns `UCE_CLIENT` role; `faculty` is optional/omitted).\n- Password requirements: minimum 8 characters with uppercase, lowercase, and number.\n- Required roles: Public (no authentication needed)\n- Expected status codes:\n  - 201 Created (account created in Keycloak and PostgreSQL)\n  - 400 Bad Request (`VALIDATION_ERROR` - RFC 7807: invalid domain for accountType, weak password, or missing required fields)\n  - 409 Conflict (`CONFLICT` - RFC 7807: email already registered)"
+          },
+          "response": []
+        },
         {
           "name": "Keycloak - Get Token",
           "request": {
@@ -228,7 +262,7 @@
                 "me"
               ]
             },
-            "description": "Retrieves all ventures owned by the currently authenticated user.\n\n- Required roles: UCE_STUDENT or UCE_CLIENT (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (list of ventures returned), 401 Unauthorized (missing or invalid token), 404 Not Found (no ventures found for this user)"
+            "description": "Retrieves all ventures owned by the currently authenticated student.\n\n- Required roles: UCE_STUDENT (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (list of ventures returned), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role)"
           },
           "response": []
         },
@@ -239,7 +273,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"categoryId\": \"a1b2c3d4-e5f6-7890-abcd-ef1234567890\",\n  \"title\": \"Custom Web Development Service\",\n  \"description\": \"Full-stack web application development using React and Node.js. Includes design, development, and deployment.\",\n  \"price\": 150.00\n}",
+              "raw": "{\n  \"categoryId\": \"3c99a12b-44d1-4e8a-9123-abcdef123456\",\n  \"title\": \"Custom Brand Identity & Logo Pack\",\n  \"description\": \"Logo design, color palette, and social media kit for small businesses.\",\n  \"price\": 30.00\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -257,7 +291,7 @@
                 "ventures"
               ]
             },
-            "description": "Creates a new venture listing for the authenticated user.\n\n- Required roles: UCE_STUDENT or UCE_CLIENT (Bearer Token inherited from collection)\n- Expected status codes: 201 Created (venture created successfully), 400 Bad Request (validation error), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role)"
+            "description": "Creates a new venture listing in PENDING status and returns appliedCommissionPct and estimatedNetEarnings.\n\n- Required roles: UCE_STUDENT (Bearer Token inherited from collection)\n- Expected status codes: 201 Created (venture created successfully), 400 Bad Request (validation error), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role)"
           },
           "response": []
         },
@@ -311,7 +345,7 @@
                 "{{venture_id}}"
               ]
             },
-            "description": "Updates the details of an existing venture owned by the authenticated user.\n\n- Required roles: UCE_STUDENT or UCE_CLIENT (Bearer Token inherited from collection, must be the venture owner)\n- Expected status codes: 200 OK (venture updated), 400 Bad Request (validation error), 401 Unauthorized (missing or invalid token), 403 Forbidden (not the venture owner), 404 Not Found (venture does not exist)"
+            "description": "Updates the details of an existing venture owned by the authenticated student.\n\n- Required roles: UCE_STUDENT (Bearer Token inherited from collection, must be the venture owner)\n- Expected status codes: 200 OK (venture updated), 400 Bad Request (validation error), 401 Unauthorized (missing or invalid token), 403 Forbidden (not the venture owner), 404 Not Found (venture does not exist)"
           },
           "response": []
         },
@@ -332,7 +366,7 @@
                 "{{venture_id}}"
               ]
             },
-            "description": "Permanently deletes a venture owned by the authenticated user.\n\n- Required roles: UCE_STUDENT or UCE_CLIENT (Bearer Token inherited from collection, must be the venture owner), or UCE_ADMIN\n- Expected status codes: 204 No Content (venture deleted successfully), 401 Unauthorized (missing or invalid token), 403 Forbidden (not the venture owner), 404 Not Found (venture does not exist)"
+            "description": "Soft-deletes a venture owned by the authenticated student (sets deletedAt timestamp).\n\n- Required roles: UCE_STUDENT (Bearer Token inherited from collection, must be the venture owner)\n- Expected status codes: 204 No Content (venture deleted successfully), 401 Unauthorized (missing or invalid token), 403 Forbidden (not the venture owner), 404 Not Found (venture does not exist)"
           },
           "response": []
         },
@@ -365,7 +399,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"approved\",\n  \"reason\": \"Venture meets all platform quality and content requirements.\"\n}",
+              "raw": "{\n  \"status\": \"APPROVED\",\n  \"reason\": \"Venture meets all platform quality and content requirements.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -386,7 +420,7 @@
                 "status"
               ]
             },
-            "description": "Updates the approval status of a venture (e.g., approve or reject it after admin review).\n\n- Required roles: UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (status updated), 400 Bad Request (invalid status value), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role), 404 Not Found (venture does not exist)"
+            "description": "Approves (APPROVED) or rejects (REJECTED) a venture after admin review and records an immutable audit entry.\n\n- Required roles: UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (status updated), 400 Bad Request (invalid status value), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role), 404 Not Found (venture does not exist)"
           },
           "response": []
         },
@@ -408,7 +442,7 @@
                 "images"
               ]
             },
-            "description": "Uploads one or more images for a specific venture. Set the body to multipart/form-data and add a file field with key \"images\" containing the image file(s) (JPEG, PNG, etc.).\n\n- Required roles: UCE_STUDENT or UCE_CLIENT (Bearer Token inherited from collection, must be the venture owner)\n- Expected status codes: 200 OK (images uploaded successfully), 400 Bad Request (invalid file format or size exceeded), 401 Unauthorized (missing or invalid token), 403 Forbidden (not the venture owner), 404 Not Found (venture does not exist)"
+            "description": "Uploads gallery images (multipart/form-data) to a venture. Accepts only image/webp and image/jpeg pre-compressed in the browser and stores them in S3.\n\n- Required roles: UCE_STUDENT (Bearer Token inherited from collection, must be the venture owner)\n- Expected status codes: 200 OK (images uploaded successfully), 400 Bad Request (invalid file format or size exceeded), 401 Unauthorized (missing or invalid token), 403 Forbidden (not the venture owner), 404 Not Found (venture does not exist)"
           },
           "response": []
         }
@@ -437,7 +471,7 @@
                 "home"
               ]
             },
-            "description": "Retrieves the catalog home data, including featured content, banners, and highlighted ventures displayed on the main catalog page.\n\n- Required roles: Public (no authentication required)\n- Expected status codes: 200 OK (catalog home data returned successfully), 500 Internal Server Error (unexpected server error)"
+            "description": "Retrieves the catalog home data, including categories and up to 8 featured ventures ranked by sales volume and ratings.\n\n- Required roles: Public (no authentication required)\n- Expected status codes: 200 OK (catalog home data returned successfully), 500 Internal Server Error (unexpected server error)"
           },
           "response": []
         },
@@ -461,7 +495,7 @@
                 "ventures"
               ]
             },
-            "description": "Retrieves a paginated list of ventures available in the catalog. Supports filtering by category and keyword search.\n\n- Required roles: Public (no authentication required)\n- Expected status codes: 200 OK (paginated list of ventures returned successfully), 400 Bad Request (invalid query parameters), 500 Internal Server Error (unexpected server error)"
+            "description": "Retrieves a paginated list of APPROVED ventures available in the catalog (default 20 per page). Supports filtering by category and keyword search.\n\n- Required roles: Public (no authentication required)\n- Expected status codes: 200 OK (paginated list of ventures returned successfully), 400 Bad Request (invalid query parameters), 500 Internal Server Error (unexpected server error)"
           },
           "response": []
         },
@@ -485,7 +519,7 @@
                 "suggest"
               ]
             },
-            "description": "Returns search suggestions based on a partial keyword query. Useful for implementing autocomplete or typeahead functionality on the search bar.\n\n- Required roles: Public (no authentication required)\n- Expected status codes: 200 OK (list of suggestions returned successfully), 400 Bad Request (missing or invalid query parameter), 500 Internal Server Error (unexpected server error)"
+            "description": "Returns real-time autocomplete suggestions based on a partial keyword query in under 200 ms.\n\n- Required roles: Public (no authentication required)\n- Expected status codes: 200 OK (list of suggestions returned successfully), 400 Bad Request (missing or invalid query parameter), 500 Internal Server Error (unexpected server error)"
           },
           "response": []
         },
@@ -773,7 +807,7 @@
                 "checkout"
               ]
             },
-            "description": "Initiates a checkout payment for a specific venture. Requires the venture ID and the quantity to purchase.\n\n- Required roles: UCE_STUDENT or UCE_CLIENT (Bearer Token inherited from collection)\n- Expected status codes: 201 Created (payment initiated successfully), 400 Bad Request (missing or invalid fields), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role), 404 Not Found (venture does not exist)"
+            "description": "Initiates a checkout payment for a specific venture via Stripe sandbox. Requires the venture ID and the quantity to purchase.\n\n- Required roles: UCE_STUDENT or UCE_CLIENT (Bearer Token inherited from collection)\n- Expected status codes: 201 Created (payment initiated successfully), 400 Bad Request (missing or invalid fields), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role), 404 Not Found (venture does not exist), 422 Unprocessable Entity (PAYMENT_GATEWAY_ERROR - Stripe sandbox decline)"
           },
           "response": []
         },
@@ -827,7 +861,7 @@
                 "{{order_id}}"
               ]
             },
-            "description": "Retrieves the invoice associated with a specific order, identified by the order ID environment variable.\n\n- Required roles: UCE_STUDENT, UCE_CLIENT, or UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (invoice returned), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role), 404 Not Found (order or invoice does not exist)"
+            "description": "Retrieves the PDF invoice associated with a specific order, identified by the order ID environment variable.\n\n- Required roles: Order buyer, seller, or UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (invoice returned), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role), 404 Not Found (order or invoice does not exist)"
           },
           "response": []
         },
@@ -838,7 +872,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"reason\": \"Solicitud de reembolso dentro del plazo\"\n}",
+              "raw": "{\n  \"reason\": \"Order cancelled before delivery\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -858,7 +892,7 @@
                 "refund"
               ]
             },
-            "description": "Submits a refund request for a specific order. The order ID is taken from the environment variable and the reason must be provided in the request body.\n\n- Required roles: UCE_STUDENT or UCE_CLIENT (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (refund processed), 400 Bad Request (missing reason or order not eligible for refund), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role), 404 Not Found (order does not exist)"
+            "description": "Processes a refund via Stripe sandbox for a specific order and reverses the platform commission.\n\n- Required roles: Order buyer or UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (refund processed), 400 Bad Request (missing reason or order not eligible for refund), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role), 404 Not Found (order does not exist), 422 Unprocessable Entity (PAYMENT_GATEWAY_ERROR - Stripe refund error)"
           },
           "response": []
         }
@@ -926,7 +960,7 @@
                 "admin"
               ]
             },
-            "description": "Retrieves aggregated platform metrics and KPIs for the admin dashboard, including user counts, venture statistics, and revenue summaries.\n\n- Required roles: UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (dashboard data returned), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role — UCE_ADMIN required)"
+            "description": "Retrieves aggregated platform metrics and KPIs for the admin dashboard, including user counts, venture statistics, and total commission revenue.\n\n- Required roles: UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (dashboard data returned), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role — UCE_ADMIN required)"
           },
           "response": []
         },
@@ -947,7 +981,7 @@
                 "student"
               ]
             },
-            "description": "Retrieves a personalized dashboard for the authenticated student, including order history, active ventures, and recent activity.\n\n- Required roles: UCE_STUDENT (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (dashboard data returned), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role — UCE_STUDENT required)"
+            "description": "Retrieves a personalized dashboard for the authenticated student, including sales metrics and net earnings after commission.\n\n- Required roles: UCE_STUDENT (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (dashboard data returned), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role — UCE_STUDENT required)"
           },
           "response": []
         },
@@ -969,7 +1003,7 @@
                 "export"
               ]
             },
-            "description": "Exports dashboard report data in a downloadable format (e.g. CSV or PDF) for administrative or analytical purposes.\n\n- Required roles: UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (report file returned), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role — UCE_ADMIN required), 500 Internal Server Error (report generation failed)"
+            "description": "Exports statistical dashboard report data in a downloadable format for administrative or student analytical purposes.\n\n- Required roles: UCE_ADMIN or UCE_STUDENT (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (report file returned), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role), 500 Internal Server Error (report generation failed)"
           },
           "response": []
         },
@@ -990,7 +1024,7 @@
                 "audit-logs"
               ]
             },
-            "description": "Retrieves the full audit log of administrative actions performed on the platform, including user management, venture approvals, and configuration changes.\n\n- Required roles: UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (audit logs returned), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role — UCE_ADMIN required)"
+            "description": "Retrieves the immutable append-only audit log of administrative actions performed on the platform, including profile changes, venture approvals/rejections, and financial transactions.\n\n- Required roles: UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (audit logs returned), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role — UCE_ADMIN required)"
           },
           "response": []
         }
@@ -1019,7 +1053,7 @@
                 "semantic"
               ]
             },
-            "description": "Performs a natural language semantic search over available ventures and products using AI-powered embeddings. No authentication is required — this endpoint is publicly accessible.\n\n- Required roles: Public (no authentication required)\n- Expected status codes: 200 OK (search results returned), 400 Bad Request (missing or empty query parameter), 500 Internal Server Error (embedding service unavailable)"
+            "description": "Performs a natural language semantic search with RAG over pgvector embeddings of APPROVED ventures ordered by similarityScore. Falls back to Elasticsearch exact-match search (mode: \"EXACT\") if the embedding provider is unavailable.\n\n- Required roles: Public (no authentication required)\n- Expected status codes: 200 OK (search results returned in SEMANTIC or EXACT fallback mode), 400 Bad Request (missing or empty query parameter)"
           },
           "response": []
         },
@@ -1030,7 +1064,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"message\": \"Recomiendame opciones disponibles en la facultad\",\n  \"ventureId\": \"venture-id-sample\"\n}",
+              "raw": "{\n  \"message\": \"Which service can help me with branding for a small bakery under $40?\",\n  \"ventureId\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1050,7 +1084,7 @@
                 "chat"
               ]
             },
-            "description": "Sends a message to the AI assistant and receives a contextual response. Optionally scoped to a specific venture to provide more relevant recommendations.\n\n- Required roles: Authenticated User — UCE_STUDENT, UCE_CLIENT, or UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (AI response returned), 400 Bad Request (missing or invalid message field), 401 Unauthorized (missing or invalid token), 503 Service Unavailable (AI service temporarily unavailable)"
+            "description": "Sends a message to the LLM assistant (RAG + runtime MCP tools). Optionally scoped to a specific ventureId.\n\n- Required roles: UCE_STUDENT or UCE_CLIENT (Bearer Token inherited from collection)\n- Expected status codes: 200 OK (AI response returned with sources and toolCalls), 400 Bad Request (missing or invalid message field), 401 Unauthorized (missing or invalid token), 429 Too Many Requests (RATE_LIMIT_EXCEEDED), 503 Service Unavailable (AI_PROVIDER_UNAVAILABLE)"
           },
           "response": []
         },
@@ -1073,7 +1107,7 @@
                 "reindex"
               ]
             },
-            "description": "Triggers a full reindexing of AI vector embeddings for all ventures and products in the platform. This is an administrative operation used to keep the semantic search index up to date after bulk data changes.\n\n- Required roles: UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 202 Accepted (reindex job queued successfully), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role — UCE_ADMIN required), 500 Internal Server Error (embedding service error)"
+            "description": "Triggers a full reindexing of AI vector embeddings for all approved ventures. This is an administrative operation used to keep the semantic search index up to date after bulk data changes.\n\n- Required roles: UCE_ADMIN (Bearer Token inherited from collection)\n- Expected status codes: 202 Accepted (reindex job queued successfully), 401 Unauthorized (missing or invalid token), 403 Forbidden (insufficient role — UCE_ADMIN required), 500 Internal Server Error (embedding service error)"
           },
           "response": []
         }
@@ -1089,7 +1123,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"query\": \"query GetStudentDashboard { studentDashboard { totalOrders activeVentures } } query GetAdminDashboard { adminDashboard { totalRevenue pendingVentures } }\",\r\n  \"variables\": {}\r\n}\r\n",
+              "raw": "{\n  \"query\": \"query GetStudentDashboard($studentId: ID!) { studentSummary(studentId: $studentId) { activeVenturesCount totalGrossSales totalCommissionDeducted netEarningsAfterCommission } } query GetAdminDashboard { adminSummary { totalUsers totalSales totalCommissionRevenue venturesByStatus { status count } } }\",\n  \"variables\": {}\n}\n",
               "options": {
                 "raw": {
                   "language": "json"
