@@ -8,7 +8,9 @@
     "build": "vite build",
     "lint": "echo \"Lint @uce-trade/shell OK\"",
     "test": "echo \"Test @uce-trade/shell OK\"",
-    "clean": "node -e \"console.log('Clean @uce-trade/shell OK')\""
+    "clean": "node -e \"console.log('Clean @uce-trade/shell OK')\"",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -26,6 +28,8 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "storybook": "^10.6.9",
+    "@storybook/react-vite": "^10.6.9"
   }
 }
