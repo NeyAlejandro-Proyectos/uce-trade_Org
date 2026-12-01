@@ -10,7 +10,7 @@ export default function TextInput({ label, id, ...props }: TextFieldProps) {
                     {label}
                 </InputLabel>
             )}
-            <TextField id={inputId} fullWidth variant="outlined" {...props} />
+            <TextField id={inputId} fullWidth variant="outlined" size="small" {...props} />
         </Box>
     );
 }
