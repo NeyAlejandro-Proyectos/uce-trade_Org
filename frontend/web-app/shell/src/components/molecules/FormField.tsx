@@ -6,9 +6,11 @@ type Props<T extends FieldValues> = {
     name: Path<T>;
     label: string;
     type?: string;
+    placeholder?: string;
+    hint?: string;
 };
 
-export default function FormField<T extends FieldValues>({ form, name, label, type = 'text' }: Props<T>) {
+export default function FormField<T extends FieldValues>({ form, name, label, type = 'text', placeholder, hint }: Props<T>) {
     const { ref, ...rest } = form.register(name);
     const error = form.formState.errors[name];
 
@@ -16,10 +18,11 @@ export default function FormField<T extends FieldValues>({ form, name, label, ty
         <TextInput
             label={label}
             type={type}
+            placeholder={placeholder}
             {...rest}
             inputRef={ref}
             error={!!error}
-            helperText={error?.message as string | undefined}
+            helperText={(error?.message as string | undefined) ?? hint}
         />
     );
 }

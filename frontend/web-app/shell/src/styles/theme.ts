@@ -1,4 +1,4 @@
-import {createTheme} from '@mui/material/styles';
+import { createTheme } from '@mui/material/styles';
 
 export const theme = createTheme({
     palette: {
@@ -7,5 +7,12 @@ export const theme = createTheme({
     },
     typography: {
         fontFamily: 'Nunito, Arial, sans-serif',
+        button: { textTransform: 'none', fontWeight: 700 },
+    },
+    shape: { borderRadius: 12 },
+    components: {
+        MuiButton: {
+            styleOverrides: { root: { borderRadius: 999, paddingTop: 12, paddingBottom: 12 } },
+        },
     },
 });

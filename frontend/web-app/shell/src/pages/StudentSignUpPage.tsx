@@ -1,13 +1,10 @@
-import { Container, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import StudentSignUpForm from '../components/organisms/StudentSignUpForm';
 
 export default function StudentSignUpPage() {
     return (
-        <Container maxWidth="xs" sx={{ mt: 6 }}>
-            <Typography variant="h5" color="primary" gutterBottom>
-                Create your UCE Student account
-            </Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'center', px: 2, py: 8 }}>
             <StudentSignUpForm />
-        </Container>
+        </Box>
     );
 }

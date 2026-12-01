@@ -11,7 +11,7 @@ export const studentSignUpSchema = z
             .string()
             .trim()
             .email('Enter a valid email')
-            .refine((v) => v.toLowerCase().endsWith('@uce.edu.ec'), 'Only @uce.edu.ec emails are allowed'),
+            .refine((v) => v.toLowerCase().endsWith('@uce.edu.ec'), 'Only @uce.edu.ec emails are allowed. Use Client sign-up for other emails.'),
         faculty: z.string().trim().min(1, 'Faculty is required'),
         password: z
             .string()
