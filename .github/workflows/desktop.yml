@@ -1,0 +1,40 @@
+name: Desktop installer
+
+on:
+  push:
+    branches: [test, main, "feature/UT-95-*"]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Build Windows installer (${{ github.ref_name == 'main' && 'prod' || 'qa' }})
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/web-app/shell/src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build installer
+        working-directory: frontend/web-app/shell
+        env:
+          VITE_APP_ENV: ${{ github.ref_name == 'main' && 'prod' || 'qa' }}
+        run: npx tauri build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uce-trade-desktop-${{ github.ref_name == 'main' && 'prod' || 'qa' }}
+          path: |
+            frontend/web-app/shell/src-tauri/target/release/bundle/msi/*.msi
+            frontend/web-app/shell/src-tauri/target/release/bundle/nsis/*.exe
