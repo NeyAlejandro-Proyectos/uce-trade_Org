@@ -1,9 +1,10 @@
 import { Alert, Link, Paper, Typography } from '@mui/material';
 import FormField from '../molecules/FormField';
 import Button from '../atoms/Button';
+import AccountTypeSelector from '../molecules/AccountTypeSelector';
 import { useStudentSignUp } from '../../hooks/useStudentSignUp';
 
-export default function StudentSignUpForm() {
+export default function StudentSignUpForm({ onSelectClient }: { onSelectClient?: () => void }) {
     const { form, onSubmit, success } = useStudentSignUp();
     const { formState: { errors, isSubmitting } } = form;
 
@@ -14,6 +15,7 @@ export default function StudentSignUpForm() {
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                 Sign up with your @uce.edu.ec email to sell your ventures as a Student.
+                <AccountTypeSelector value="student" onChange={(v) => v === 'client' && onSelectClient?.()} />
             </Typography>
 
             {success ? (
