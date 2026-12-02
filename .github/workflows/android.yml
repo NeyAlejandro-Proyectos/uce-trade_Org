@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [test, main, "feature/UT-94-*"]
+    branches: [test, main]
   workflow_dispatch:
 
 jobs:

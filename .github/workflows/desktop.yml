@@ -2,7 +2,7 @@ name: Desktop installer
 
 on:
   push:
-    branches: [test, main, "feature/UT-95-*"]
+    branches: [test, main]
   workflow_dispatch:
 
 jobs:
