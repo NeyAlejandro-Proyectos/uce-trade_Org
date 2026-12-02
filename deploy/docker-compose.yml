@@ -1,0 +1,90 @@
+# Base stack (shared by QA and production). Overrides: docker-compose.qa.yml / docker-compose.prod.yml
+# Variables come from the shell (IMAGE_TAG, DOCKERHUB_NAMESPACE exported by the CD pipeline) and from /opt/uce-trade/.env
+services:
+  api:
+    image: ${DOCKERHUB_NAMESPACE}/uce-trade-api:${IMAGE_TAG}
+    restart: unless-stopped
+    env_file: .env
+    depends_on: [postgres, mongo, redis, rabbitmq, keycloak]
+    networks: [internal]
+
+  gateway:
+    image: ${DOCKERHUB_NAMESPACE}/uce-trade-gateway:${IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      UPSTREAM_API: http://api:8080
+    depends_on: [api]
+    networks: [internal]
+
+  webapp:
+    image: ${DOCKERHUB_NAMESPACE}/uce-trade-webapp:${IMAGE_TAG}
+    restart: unless-stopped
+    networks: [internal]
+
+  landing:
+    image: ${DOCKERHUB_NAMESPACE}/uce-trade-landing:${IMAGE_TAG}
+    restart: unless-stopped
+    networks: [internal]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [gateway, webapp, landing, keycloak]
+    networks: [internal]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    restart: unless-stopped
+    command: start --http-enabled=true --proxy-headers=xforwarded --hostname-strict=false
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    depends_on: [postgres]
+    networks: [internal]
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: uce_trade
+    volumes: [pg_data:/var/lib/postgresql/data]
+    networks: [internal]
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [mongo_data:/data/db]
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [internal]
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    networks: [internal]
+
+networks:
+  internal:
+
+volumes:
+  pg_data:
+  mongo_data:
+  caddy_data:
