@@ -1,0 +1,86 @@
+﻿{
+    "item":  [
+                 {
+                     "request":  {
+                                     "url":  {
+                                                 "host":  [
+                                                              "{{base_url}}"
+                                                          ],
+                                                 "raw":  "{{base_url}}/api/v1/auth/register",
+                                                 "path":  [
+                                                              "api",
+                                                              "v1",
+                                                              "auth",
+                                                              "register"
+                                                          ]
+                                             },
+                                     "method":  "POST",
+                                     "body":  {
+                                                  "raw":  "{\"fullName\":\"Cristofer Calero\",\"email\":\"cacalero@uce.edu.ec\",\"password\":\"UceTrade2026*\",\"accountType\":\"STUDENT\",\"faculty\":\"Facultad de Ingenieria y Ciencias Aplicadas\"}",
+                                                  "mode":  "raw"
+                                              },
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ]
+                                 },
+                     "name":  "Register Student",
+                     "response":  [
+                                      {
+                                          "body":  "{\"id\":\"8f14e45f-ea9a-4b12-9c31-1029384756ab\",\"email\":\"cacalero@uce.edu.ec\",\"role\":\"UCE_STUDENT\",\"fullName\":\"Cristofer Calero\",\"faculty\":\"Facultad de Ingenieria y Ciencias Aplicadas\",\"createdAt\":\"2026-12-01T19:30:00Z\"}",
+                                          "name":  "201 Created - Student registered",
+                                          "code":  201,
+                                          "cookie":  [
+
+                                                     ],
+                                          "header":  [
+                                                         {
+                                                             "key":  "Content-Type",
+                                                             "value":  "application/json"
+                                                         }
+                                                     ],
+                                          "status":  "Created",
+                                          "_postman_previewlanguage":  "json"
+                                      },
+                                      {
+                                          "body":  "{\"type\":\"https://ucetrade.edu.ec/problems/validation_error\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Student registration requires a valid @uce.edu.ec email.\",\"instance\":\"/api/v1/auth/register\",\"code\":\"VALIDATION_ERROR\"}",
+                                          "name":  "400 VALIDATION_ERROR - Non-UCE email",
+                                          "code":  400,
+                                          "cookie":  [
+
+                                                     ],
+                                          "header":  [
+                                                         {
+                                                             "key":  "Content-Type",
+                                                             "value":  "application/problem+json"
+                                                         }
+                                                     ],
+                                          "status":  "Bad Request",
+                                          "_postman_previewlanguage":  "json"
+                                      },
+                                      {
+                                          "body":  "{\"type\":\"https://ucetrade.edu.ec/problems/conflict\",\"title\":\"Conflict\",\"status\":409,\"detail\":\"An account with email \\u0027cacalero@uce.edu.ec\\u0027 already exists.\",\"instance\":\"/api/v1/auth/register\",\"code\":\"CONFLICT\"}",
+                                          "name":  "409 CONFLICT - Duplicate email",
+                                          "code":  409,
+                                          "cookie":  [
+
+                                                     ],
+                                          "header":  [
+                                                         {
+                                                             "key":  "Content-Type",
+                                                             "value":  "application/problem+json"
+                                                         }
+                                                     ],
+                                          "status":  "Conflict",
+                                          "_postman_previewlanguage":  "json"
+                                      }
+                                  ]
+                 }
+             ],
+    "info":  {
+                 "name":  "UCE Trade API",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             }
+}
