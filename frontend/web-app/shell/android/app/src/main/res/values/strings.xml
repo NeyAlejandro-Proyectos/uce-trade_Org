@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">UCE Trade</string>
+    <string name="title_activity_main">UCE Trade</string>
+    <string name="package_name">ec.edu.uce.trade</string>
+    <string name="custom_url_scheme">ec.edu.uce.trade</string>
+</resources>
