@@ -1,9 +1,9 @@
 name: CD
 
-# UT-84: develop -> QA, main -> production, with separate Docker Hub images per environment (NFR-17, NFR-32).
+# UT-84: test -> QA, main -> production, with separate Docker Hub images per environment (NFR-17, NFR-32).
 on:
   push:
-    branches: [develop, main]
+    branches: [test, main]
   workflow_dispatch:
 
 concurrency:
@@ -52,7 +52,8 @@ jobs:
           - image: uce-trade-gateway
             context: backend/api-gateway
           - image: uce-trade-webapp
-            context: frontend/web-app
+            context: .
+            file: frontend/web-app/Dockerfile
           - image: uce-trade-landing
             context: frontend/landing
     steps:
@@ -69,6 +70,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
+          file: ${{ matrix.file || format('{0}/Dockerfile', matrix.context) }}
           push: true
           build-args: |
             APP_ENV=${{ needs.context.outputs.env_short }}
