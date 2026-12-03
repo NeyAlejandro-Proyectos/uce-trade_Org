@@ -21,6 +21,8 @@ public record User(
 
     private static final Pattern UCE_EMAIL_PATTERN =
             Pattern.compile("^[a-z0-9._%+-]+@uce\\.edu\\.ec$");
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$");
 
     public User {
         fullName = requireNonBlank(fullName, "Full name must not be blank");
@@ -28,12 +30,16 @@ public record User(
         if (email == null || email.isBlank()) {
             throw new IdentityValidationException("Email must not be blank");
         }
-        faculty = requireNonBlank(faculty, "Faculty must not be blank");
         if (accountType == null) {
             throw new IdentityValidationException("Account type must not be null");
         }
         if (role == null) {
             throw new IdentityValidationException("User role must not be null");
+        }
+        if (accountType == AccountType.STUDENT) {
+            faculty = requireNonBlank(faculty, "Faculty must not be blank");
+        } else {
+            faculty = normalizeOptionalFaculty(faculty);
         }
     }
 
@@ -84,6 +90,62 @@ public record User(
         );
     }
 
+    public static User createClient(
+            String fullName,
+            String email,
+            String password
+    ) {
+        return createClient(AccountType.CLIENT, fullName, email, password, null);
+    }
+
+    public static User createClient(
+            String fullName,
+            String email,
+            String password,
+            String faculty
+    ) {
+        return createClient(AccountType.CLIENT, fullName, email, password, faculty);
+    }
+
+    public static User createClient(
+            AccountType accountType,
+            String fullName,
+            String email,
+            String password,
+            String faculty
+    ) {
+        if (accountType != AccountType.CLIENT) {
+            throw new IdentityValidationException("Client registration requires accountType CLIENT");
+        }
+        String normalizedFullName = requireNonBlank(fullName, "Full name must not be blank");
+        String normalizedEmail = normalizeEmail(email);
+        if (normalizedEmail == null || !EMAIL_PATTERN.matcher(normalizedEmail).matches()) {
+            throw new IdentityValidationException("Email must be a valid email address");
+        }
+        if (normalizedEmail.endsWith(UCE_EMAIL_DOMAIN)) {
+            throw new IdentityValidationException(
+                    "Client registration cannot use a " + UCE_EMAIL_DOMAIN + " email address"
+            );
+        }
+        if (password == null || password.isBlank() || password.length() < MIN_PASSWORD_LENGTH) {
+            throw new IdentityValidationException(
+                    "Password must be at least " + MIN_PASSWORD_LENGTH + " characters long"
+            );
+        }
+        String normalizedFaculty = normalizeOptionalFaculty(faculty);
+
+        return new User(
+                null,
+                null,
+                normalizedFullName,
+                normalizedEmail,
+                normalizedFaculty,
+                AccountType.CLIENT,
+                UserRole.UCE_CLIENT,
+                null
+        );
+    }
+
     public User withKeycloakId(String keycloakId) {
         return new User(
                 this.id,
@@ -102,5 +164,12 @@ public record User(
             throw new IdentityValidationException(message);
         }
         return value.trim();
+    }
+
+    private static String normalizeOptionalFaculty(String faculty) {
+        if (faculty == null || faculty.isBlank()) {
+            return null;
+        }
+        return faculty.trim();
     }
 }
