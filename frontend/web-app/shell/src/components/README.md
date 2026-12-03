@@ -1,7 +1,10 @@
 # components (View — MVVM)
 
-Reusable UI components organized using **Atomic Design**:
-- `atoms/` — Basic UI building blocks
-- `molecules/` — Simple groups of atoms
-- `organisms/` — Complex UI sections
-- `templates/` — Page-level layout wireframes
+Reusable UI components organized with **Atomic Design**. Every component has a story in `src/storybook/`.
+
+| Level | Purpose | Components |
+|---|---|---|
+| `atoms/` | Basic building blocks | `Button`, `TextInput` |
+| `molecules/` | Small groups of atoms | `FormField`, `AccountTypeSelector` |
+| `organisms/` | Complete UI sections | `StudentSignUpForm` |
+| `templates/` | Page-level layouts | – |
