@@ -1,3 +1,10 @@
 # styles
 
-Global CSS, Tailwind CSS layers, and institutional theme tokens (`#0d2149`, `#efb034`).
+Global **MUI theme** (`theme.ts`) with the institutional tokens:
+
+| Token | Value |
+|---|---|
+| Primary | `#0d2149` (UCE blue) |
+| Secondary | `#efb034` (UCE gold) |
+| Font | Nunito |
+| Border radius | 12 px (buttons are fully rounded) |
