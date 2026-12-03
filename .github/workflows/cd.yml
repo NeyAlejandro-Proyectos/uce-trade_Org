@@ -90,7 +90,7 @@ jobs:
       name: ${{ needs.context.outputs.env_name }}
       url: ${{ vars.BASE_URL }}
     steps:
-      - name: Configure SSH through the Bastion Host
+      - name: Configure SSH for target host
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
@@ -102,13 +102,12 @@ jobs:
 
       - name: Pull images and restart the stack
         env:
-          BASTION: ${{ secrets.BASTION_USER }}@${{ secrets.BASTION_HOST }}
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
           IMAGE_TAG: ${{ needs.context.outputs.tag }}
           ENV_SHORT: ${{ needs.context.outputs.env_short }}
           NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
         run: |
-          ssh -i ~/.ssh/id_ed25519 -J "$BASTION" "$TARGET" \
+          ssh -i ~/.ssh/id_ed25519 "$TARGET" \
             "cd /opt/uce-trade && \
              export IMAGE_TAG='$IMAGE_TAG' DOCKERHUB_NAMESPACE='$NAMESPACE' && \
              docker compose -f docker-compose.yml -f docker-compose.$ENV_SHORT.yml pull && \
