@@ -5,14 +5,17 @@ services:
     image: ${DOCKERHUB_NAMESPACE}/uce-trade-api:${IMAGE_TAG}
     restart: unless-stopped
     env_file: .env
+    environment:
+      SERVER_PORT: 8080
     depends_on: [postgres, mongo, redis, rabbitmq, keycloak]
     networks: [internal]
 
   gateway:
     image: ${DOCKERHUB_NAMESPACE}/uce-trade-gateway:${IMAGE_TAG}
     restart: unless-stopped
+    env_file: .env
     environment:
-      UPSTREAM_API: http://api:8080
+      UPSTREAM_API_HOST: api
     depends_on: [api]
     networks: [internal]
 
