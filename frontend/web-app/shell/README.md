@@ -22,20 +22,20 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 
 | Layer | Folder | Example |
 |---|---|---|
-| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `StudentSignUpPage` |
-| ViewModel | `src/hooks/` | `useStudentSignUp` |
-| Model | `src/api/`, `src/model/` | `authApi`, `studentSignUpSchema` |
+| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `LoginForm`, `UserMenu`, `LoginPage`, `HomePage` |
+| ViewModel | `src/hooks/` | `useStudentSignUp`, `useLogin`, `useSession` |
+| Model | `src/api/`, `src/model/` | `authApi`, `studentSignUpSchema`, `loginSchema` |
 
 ## Features implemented
 
 | Jira | Feature | Status |
 |---|---|---|
 | UT-86 | Student sign-up screen with `@uce.edu.ec` validation and account type selector | Done |
-| UT-86 | Connect the sign-up form to the register endpoint (UT-87) | PR #12 |
+| UT-86 | Connect the sign-up form to the register endpoint (UT-87) | Done |
 | UT-95 | Desktop installer with Tauri | Done |
-| UT-94 | Android APK with Capacitor | PR #11 |
-| UT-88 | Client sign-up screen | To do |
-| UT-90 | Login and logout screens | To do |
+| UT-94 | Android APK with Capacitor | Done |
+| UT-88 | Client sign-up screen | Backlog |
+| UT-90 | Login and logout screens (mocked until the Keycloak login from UT-91 is ready) | Done |
 
 ## Getting started
 
@@ -51,6 +51,15 @@ npm run build --workspace=@uce-trade/shell
 # Storybook (http://localhost:6006)
 npm run storybook --workspace=@uce-trade/shell
 ```
+
+### Demo accounts (login)
+
+Until the Keycloak login (UT-91) is connected, `login()` in `src/api/authApi.ts` is mocked. Use password `Uce12345` with:
+
+| Email | Role |
+|---|---|
+| `student@uce.edu.ec` | UCE Student |
+| `client@gmail.com` | UCE Client |
 
 Desktop and mobile instructions are in [`src-tauri/README.md`](src-tauri/README.md) and in the `android/` folder.
 
