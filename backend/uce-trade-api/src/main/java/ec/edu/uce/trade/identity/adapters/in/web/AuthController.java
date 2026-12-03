@@ -1,7 +1,10 @@
 package ec.edu.uce.trade.identity.adapters.in.web;
 
+import ec.edu.uce.trade.identity.application.RegisterClientUseCase;
+import ec.edu.uce.trade.identity.application.RegisterStudentCommand;
 import ec.edu.uce.trade.identity.application.RegisterStudentUseCase;
 import ec.edu.uce.trade.identity.application.RegisteredUserResult;
+import ec.edu.uce.trade.identity.domain.AccountType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -23,21 +26,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final RegisterStudentUseCase registerStudentUseCase;
+    private final RegisterClientUseCase registerClientUseCase;
 
-    public AuthController(RegisterStudentUseCase registerStudentUseCase) {
+    public AuthController(
+            RegisterStudentUseCase registerStudentUseCase,
+            RegisterClientUseCase registerClientUseCase
+    ) {
         this.registerStudentUseCase = registerStudentUseCase;
+        this.registerClientUseCase = registerClientUseCase;
     }
 
     @PostMapping("/register")
     @Operation(
-            summary = "Register a new UCE student account",
-            description = "Validates student data (@uce.edu.ec email, password >= 8 chars, faculty), "
-                    + "creates the user in Keycloak with the UCE_STUDENT role, and persists the profile."
+            summary = "Register a new UCE student or client account",
+            description = "Routes registration by accountType (defaults to STUDENT). For STUDENT, validates "
+                    + "@uce.edu.ec email, password >= 8 chars, and faculty, creating the user in Keycloak with "
+                    + "the UCE_STUDENT role. For CLIENT, rejects @uce.edu.ec emails, allows optional faculty, and "
+                    + "creates the user in Keycloak with the UCE_CLIENT role."
     )
     @ApiResponses({
             @ApiResponse(
                     responseCode = "201",
-                    description = "Student account created",
+                    description = "User account created",
                     content = @Content(
                             mediaType = "application/json",
                             schema = @Schema(implementation = RegisterResponse.class)
@@ -60,8 +70,11 @@ public class AuthController {
                     )
             )
     })
-    public ResponseEntity<RegisterResponse> registerStudent(@Valid @RequestBody RegisterRequest request) {
-        RegisteredUserResult result = registerStudentUseCase.registerStudent(request.toCommand());
+    public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
+        RegisterStudentCommand command = request.toCommand();
+        RegisteredUserResult result = command.accountType() == AccountType.CLIENT
+                ? registerClientUseCase.registerClient(command)
+                : registerStudentUseCase.registerStudent(command);
         return ResponseEntity.status(HttpStatus.CREATED).body(RegisterResponse.from(result));
     }
 }

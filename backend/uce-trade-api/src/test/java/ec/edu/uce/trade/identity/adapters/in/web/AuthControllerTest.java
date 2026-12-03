@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ec.edu.uce.trade.identity.application.IdentityProviderPort;
+import ec.edu.uce.trade.identity.application.RegisterClientService;
 import ec.edu.uce.trade.identity.application.RegisterStudentService;
 import ec.edu.uce.trade.identity.application.UserRepositoryPort;
 import ec.edu.uce.trade.identity.domain.AccountType;
@@ -27,7 +28,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = AuthController.class)
-@Import({SecurityConfig.class, GlobalExceptionHandler.class, RegisterStudentService.class})
+@Import({
+        SecurityConfig.class,
+        GlobalExceptionHandler.class,
+        RegisterStudentService.class,
+        RegisterClientService.class
+})
 class AuthControllerTest {
 
     @Autowired
@@ -108,14 +114,12 @@ class AuthControllerTest {
     }
 
     @Test
-    void registerStudentReturns400ValidationErrorWhenAccountTypeIsClient() throws Exception {
+    void registerStudentReturns400ValidationErrorWhenFacultyIsMissing() throws Exception {
         String payload = """
                 {
                   "fullName": "María José Paredes",
                   "email": "mjparedes@uce.edu.ec",
-                  "password": "Str0ngPass!",
-                  "faculty": "Facultad de Ingeniería y Ciencias Aplicadas",
-                  "accountType": "CLIENT"
+                  "password": "Str0ngPass!"
                 }
                 """;
 
@@ -183,5 +187,133 @@ class AuthControllerTest {
         }
 
         verify(identityProviderPort).deleteUser("kc-rollback-99");
+    }
+
+    @Test
+    void registerClientReturns201CreatedForValidNonUceEmailWithOptionalFaculty() throws Exception {
+        UUID userId = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        Instant createdAt = Instant.parse("2026-12-01T16:00:00Z");
+
+        when(userRepositoryPort.existsByEmail("carlos.mendoza@gmail.com")).thenReturn(false);
+        when(identityProviderPort.createUserWithRole(
+                "carlos.mendoza@gmail.com",
+                "Carlos Mendoza",
+                "Str0ngPass!",
+                UserRole.UCE_CLIENT
+        )).thenReturn("kc-client-1");
+        when(userRepositoryPort.save(any(User.class))).thenAnswer(invocation -> {
+            User u = invocation.getArgument(0);
+            return new User(
+                    userId,
+                    u.keycloakId(),
+                    u.fullName(),
+                    u.email(),
+                    u.faculty(),
+                    u.accountType(),
+                    u.role(),
+                    createdAt
+            );
+        });
+
+        String payload = """
+                {
+                  "fullName": "Carlos Mendoza",
+                  "email": "Carlos.Mendoza@GMAIL.COM",
+                  "password": "Str0ngPass!",
+                  "accountType": "CLIENT"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(userId.toString()))
+                .andExpect(jsonPath("$.keycloakId").value("kc-client-1"))
+                .andExpect(jsonPath("$.email").value("carlos.mendoza@gmail.com"))
+                .andExpect(jsonPath("$.faculty").doesNotExist())
+                .andExpect(jsonPath("$.accountType").value(AccountType.CLIENT.name()))
+                .andExpect(jsonPath("$.role").value(UserRole.UCE_CLIENT.name()));
+    }
+
+    @Test
+    void registerClientReturns400ValidationErrorOnUceEmail() throws Exception {
+        String payload = """
+                {
+                  "fullName": "Carlos Mendoza",
+                  "email": "cmendoza@uce.edu.ec",
+                  "password": "Str0ngPass!",
+                  "accountType": "CLIENT"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Validation Error"))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.instance").value("/api/v1/auth/register"));
+
+        verify(userRepositoryPort, never()).existsByEmail(any());
+        verify(identityProviderPort, never()).createUserWithRole(any(), any(), any(), any());
+    }
+
+    @Test
+    void registerClientReturns409ConflictOnDuplicateEmail() throws Exception {
+        when(userRepositoryPort.existsByEmail("carlos.mendoza@gmail.com")).thenReturn(true);
+
+        String payload = """
+                {
+                  "fullName": "Carlos Mendoza",
+                  "email": "carlos.mendoza@gmail.com",
+                  "password": "Str0ngPass!",
+                  "accountType": "CLIENT"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.code").value("CONFLICT"))
+                .andExpect(jsonPath("$.instance").value("/api/v1/auth/register"));
+
+        verify(identityProviderPort, never()).createUserWithRole(any(), any(), any(), any());
+    }
+
+    @Test
+    void registerClientRollsBackKeycloakUserWhenDatabaseSaveFails() throws Exception {
+        when(userRepositoryPort.existsByEmail("carlos.mendoza@gmail.com")).thenReturn(false);
+        when(identityProviderPort.createUserWithRole(
+                eq("carlos.mendoza@gmail.com"),
+                eq("Carlos Mendoza"),
+                eq("Str0ngPass!"),
+                eq(UserRole.UCE_CLIENT)
+        )).thenReturn("kc-client-rollback-99");
+        doThrow(new RuntimeException("Simulated DB failure"))
+                .when(userRepositoryPort).save(any(User.class));
+
+        String payload = """
+                {
+                  "fullName": "Carlos Mendoza",
+                  "email": "carlos.mendoza@gmail.com",
+                  "password": "Str0ngPass!",
+                  "accountType": "CLIENT"
+                }
+                """;
+
+        try {
+            mockMvc.perform(post("/api/v1/auth/register")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(payload));
+        } catch (Exception ignored) {
+            // Unhandled persistence RuntimeException propagates after rollback.
+        }
+
+        verify(identityProviderPort).deleteUser("kc-client-rollback-99");
     }
 }

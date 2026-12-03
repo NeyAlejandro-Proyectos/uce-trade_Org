@@ -7,7 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.UUID;
 
-@Schema(name = "RegisterResponse", description = "Registered student account details")
+@Schema(name = "RegisterResponse", description = "Registered user account details")
 public record RegisterResponse(
         @Schema(description = "Internal user UUID")
         UUID id,
@@ -15,13 +15,17 @@ public record RegisterResponse(
         @Schema(description = "Keycloak user identifier")
         String keycloakId,
 
-        @Schema(description = "Student's full name", example = "María José Paredes")
+        @Schema(description = "User's full name", example = "María José Paredes")
         String fullName,
 
-        @Schema(description = "Normalized institutional email", example = "mjparedes@uce.edu.ec")
+        @Schema(description = "Normalized email address", example = "mjparedes@uce.edu.ec")
         String email,
 
-        @Schema(description = "UCE faculty name", example = "Facultad de Ingeniería y Ciencias Aplicadas")
+        @Schema(
+                description = "UCE faculty name (null when omitted for CLIENT)",
+                example = "Facultad de Ingeniería y Ciencias Aplicadas",
+                nullable = true
+        )
         String faculty,
 
         @Schema(description = "Account type", example = "STUDENT")

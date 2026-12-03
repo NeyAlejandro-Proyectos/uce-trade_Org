@@ -78,4 +78,89 @@ class UserTest {
         ))
                 .isInstanceOf(IdentityValidationException.class);
     }
+
+    @Test
+    void createClientNormalizesEmailAllowsOptionalFacultyAndAssignsClientRole() {
+        User clientWithoutFaculty = User.createClient(
+                "  Carlos Mendoza  ",
+                "  Carlos.Mendoza@GMAIL.COM  ",
+                "Str0ngPass!",
+                null
+        );
+
+        assertThat(clientWithoutFaculty.fullName()).isEqualTo("Carlos Mendoza");
+        assertThat(clientWithoutFaculty.email()).isEqualTo("carlos.mendoza@gmail.com");
+        assertThat(clientWithoutFaculty.faculty()).isNull();
+        assertThat(clientWithoutFaculty.accountType()).isEqualTo(AccountType.CLIENT);
+        assertThat(clientWithoutFaculty.role()).isEqualTo(UserRole.UCE_CLIENT);
+
+        User clientWithBlankFaculty = User.createClient(
+                "Carlos Mendoza",
+                "carlos.mendoza@gmail.com",
+                "Str0ngPass!",
+                "   "
+        );
+        assertThat(clientWithBlankFaculty.faculty()).isNull();
+
+        User clientWithFaculty = User.createClient(
+                "Carlos Mendoza",
+                "carlos.mendoza@gmail.com",
+                "Str0ngPass!",
+                "  Externa  "
+        );
+        assertThat(clientWithFaculty.faculty()).isEqualTo("Externa");
+    }
+
+    @Test
+    void createClientRejectsUceEmail() {
+        assertThatThrownBy(() -> User.createClient(
+                "Carlos Mendoza",
+                "  CMendoza@UCE.EDU.EC  ",
+                "Str0ngPass!",
+                null
+        ))
+                .isInstanceOf(IdentityValidationException.class)
+                .hasMessageContaining("@uce.edu.ec");
+    }
+
+    @Test
+    void createClientRejectsStudentAccountType() {
+        assertThatThrownBy(() -> User.createClient(
+                AccountType.STUDENT,
+                "Carlos Mendoza",
+                "carlos.mendoza@gmail.com",
+                "Str0ngPass!",
+                null
+        ))
+                .isInstanceOf(IdentityValidationException.class)
+                .hasMessageContaining("CLIENT");
+    }
+
+    @Test
+    void createClientRejectsShortPasswordAndInvalidFields() {
+        assertThatThrownBy(() -> User.createClient(
+                "Carlos Mendoza",
+                "carlos.mendoza@gmail.com",
+                "short",
+                null
+        ))
+                .isInstanceOf(IdentityValidationException.class)
+                .hasMessageContaining("8");
+
+        assertThatThrownBy(() -> User.createClient(
+                "   ",
+                "carlos.mendoza@gmail.com",
+                "Str0ngPass!",
+                null
+        ))
+                .isInstanceOf(IdentityValidationException.class);
+
+        assertThatThrownBy(() -> User.createClient(
+                "Carlos Mendoza",
+                "invalid-email",
+                "Str0ngPass!",
+                null
+        ))
+                .isInstanceOf(IdentityValidationException.class);
+    }
 }

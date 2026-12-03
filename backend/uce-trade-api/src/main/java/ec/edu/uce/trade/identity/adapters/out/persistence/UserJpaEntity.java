@@ -39,7 +39,7 @@ public class UserJpaEntity {
     @Column(name = "email", nullable = false, length = 255)
     private String email;
 
-    @Column(name = "faculty", nullable = false, length = 150)
+    @Column(name = "faculty", nullable = true, length = 150)
     private String faculty;
 
     @Enumerated(EnumType.STRING)
