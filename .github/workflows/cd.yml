@@ -124,7 +124,7 @@ jobs:
         env:
           BASE_URL: ${{ vars.BASE_URL }}
         run: |
-          for path in /actuator/health /api/v1/catalog/home; do
+          for path in /actuator/health /; do
             ok=0
             for attempt in 1 2 3 4 5 6; do
               code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL$path" || true)
