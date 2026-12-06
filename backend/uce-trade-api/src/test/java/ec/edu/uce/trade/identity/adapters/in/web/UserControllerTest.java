@@ -57,7 +57,7 @@ class UserControllerTest {
                 "Juan Mancero",
                 "Facultad de Ingenieria y Ciencias Aplicadas",
                 "Student entrepreneur building web and mobile solutions.",
-                "+593991234567",
+                "0991234567",
                 "https://cdn.ucetrade.edu.ec/avatars/juan.png",
                 Instant.parse("2026-11-25T01:30:00Z")
         );
@@ -72,7 +72,7 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.id").value(USER_ID.toString()))
                 .andExpect(jsonPath("$.email").value("jmancero@uce.edu.ec"))
                 .andExpect(jsonPath("$.role").value("UCE_STUDENT"))
-                .andExpect(jsonPath("$.phone").value("+593991234567"));
+                .andExpect(jsonPath("$.phone").value("0991234567"));
     }
 
     @Test
@@ -103,7 +103,7 @@ class UserControllerTest {
                   "fullName": "Juan Mancero",
                   "faculty": "Facultad de Ingenieria y Ciencias Aplicadas",
                   "bio": "Student entrepreneur building web and mobile solutions.",
-                  "phone": "+593991234567",
+                  "phone": "0991234567",
                   "avatarUrl": "https://cdn.ucetrade.edu.ec/avatars/juan.png"
                 }
                 """;
@@ -135,6 +135,18 @@ class UserControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.errors.phone").exists());
+
+        verify(updateMyProfileUseCase, never()).updateMyProfile(anyString(), any(UpdateMyProfileCommand.class));
+    }
+
+    @Test
+    void updateMyProfileReturns400ForInternationalFormat() throws Exception {
+        mockMvc.perform(put("/api/v1/users/me")
+                        .with(jwt().jwt(token -> token.subject(KEYCLOAK_ID)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\": \"Juan Mancero\", \"phone\": \"+593991234567\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.phone").value("Phone must have 10 digits and start with 09"));
 
         verify(updateMyProfileUseCase, never()).updateMyProfile(anyString(), any(UpdateMyProfileCommand.class));
     }

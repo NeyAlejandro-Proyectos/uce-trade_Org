@@ -26,7 +26,7 @@ public record MyProfileResponse(
         @Schema(description = "Short biography", nullable = true)
         String bio,
 
-        @Schema(description = "Private phone number", example = "+593991234567", nullable = true)
+        @Schema(description = "Private phone number", example = "0991234567", nullable = true)
         String phone,
 
         @Schema(description = "Avatar URL", nullable = true)

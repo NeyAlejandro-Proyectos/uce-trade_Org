@@ -54,14 +54,14 @@ class UserProfilePersistenceAdapterTest {
                 "Juan Mancero",
                 "Ingeniería",
                 "New bio",
-                "+593991234567",
+                "0991234567",
                 "https://cdn.ucetrade.edu.ec/avatars/juan.png"
         );
 
         UserProfile saved = adapter.updateProfile(changed);
 
         assertThat(saved.bio()).isEqualTo("New bio");
-        assertThat(saved.phone()).isEqualTo("+593991234567");
+        assertThat(saved.phone()).isEqualTo("0991234567");
         assertThat(saved.email()).isEqualTo("jmancero@uce.edu.ec");
         assertThat(saved.createdAt()).isEqualTo(Instant.parse("2026-12-01T15:00:00Z"));
     }
