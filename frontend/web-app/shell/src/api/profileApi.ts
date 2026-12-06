@@ -35,7 +35,7 @@ export async function updateMyProfile(data: ProfileForm): Promise<UserProfile> {
     const payload = toPayload(data);
 
     // Simulates a 400 from the back-end, to test the field errors
-    if (payload.phone === '+000000000') {
+    if (payload.phone === '0900000000') {
         throw new ValidationError('Request validation failed', { phone: 'Phone number is not valid' });
     }
 

@@ -52,7 +52,7 @@ export default function ProfileForm({ profile, isStudent, form, onSubmit, isSavi
 
                     <TextInput label="Email" value={profile.email} disabled
                                helperText="Read-only · linked to your account" />
-                    <FormField form={form} name="phone" label="Phone" placeholder="+593..."
+                    <FormField form={form} name="phone" label="Phone" placeholder="0991234567"
                                hint="Optional · 10 digits, starts with 09" />
 
                     <Stack direction="row" spacing={2} sx={{ mt: 3, justifyContent: 'flex-end' }}>
