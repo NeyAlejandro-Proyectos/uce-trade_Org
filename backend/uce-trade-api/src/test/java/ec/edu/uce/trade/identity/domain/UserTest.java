@@ -120,7 +120,7 @@ class UserTest {
                 null
         );
                 assertThat(client.email()).isEqualTo("cmendoza@uce.edu.ec");
-                assertThat(client.acountType()).isEqualTo(AccountType.CLIENT);
+                assertThat(client.accountType()).isEqualTo(AccountType.CLIENT);
                 assertThat(client.role()).isEqualTo(UserRole.UCE_CLIENT);
     }
 
