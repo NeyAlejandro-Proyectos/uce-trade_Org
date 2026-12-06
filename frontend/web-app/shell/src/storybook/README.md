@@ -8,4 +8,4 @@ Run it with `npm run storybook --workspace=@uce-trade/shell` (http://localhost:6
 |---|---|
 | `atoms/` | `Button`, `TextInput` |
 | `molecules/` | `FormField`, `AccountTypeSelector` |
-| `organisms/` | `StudentSignUpForm` |
+| `organisms/` | `StudentSignUpForm`, `ProfileForm`|
