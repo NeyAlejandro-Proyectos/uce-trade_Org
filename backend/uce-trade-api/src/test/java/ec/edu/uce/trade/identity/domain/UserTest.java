@@ -112,15 +112,16 @@ class UserTest {
     }
 
     @Test
-    void createClientRejectsUceEmail() {
-        assertThatThrownBy(() -> User.createClient(
+    void createClientAcceptsUceEmailAndAssignsClientRole() {
+        User client = User.createClient(
                 "Carlos Mendoza",
                 "  CMendoza@UCE.EDU.EC  ",
                 "Str0ngPass!",
                 null
-        ))
-                .isInstanceOf(IdentityValidationException.class)
-                .hasMessageContaining("@uce.edu.ec");
+        );
+                assertThat(client.email()).isEqualTo("cmendoza@uce.edu.ec");
+                assertThat(client.acountType()).isEqualTo(AccountType.CLIENT);
+                assertThat(client.role()).isEqualTo(UserRole.UCE_CLIENT);
     }
 
     @Test
