@@ -47,7 +47,7 @@ class UserProfileServiceTest {
                 "Juan Mancero",
                 "Ingeniería",
                 "Old bio",
-                "+593991234567",
+                "0991234567",
                 null,
                 Instant.parse("2026-12-01T15:00:00Z"),
                 Instant.parse("2026-12-02T15:00:00Z")
@@ -62,7 +62,7 @@ class UserProfileServiceTest {
 
         assertThat(result.id()).isEqualTo(USER_ID);
         assertThat(result.email()).isEqualTo("jmancero@uce.edu.ec");
-        assertThat(result.phone()).isEqualTo("+593991234567");
+        assertThat(result.phone()).isEqualTo("0991234567");
         assertThat(result.updatedAt()).isEqualTo(Instant.parse("2026-12-02T15:00:00Z"));
     }
 
@@ -90,7 +90,7 @@ class UserProfileServiceTest {
                 "Juan Mancero",
                 "Facultad de Ingenieria y Ciencias Aplicadas",
                 "Student entrepreneur building web and mobile solutions.",
-                "+593987654321",
+                "0987654321",
                 "https://cdn.ucetrade.edu.ec/avatars/juan.png"
         ));
 
@@ -99,7 +99,7 @@ class UserProfileServiceTest {
         assertThat(saved.getValue().id()).isEqualTo(USER_ID);
         assertThat(saved.getValue().keycloakId()).isEqualTo(KEYCLOAK_ID);
         assertThat(result.bio()).isEqualTo("Student entrepreneur building web and mobile solutions.");
-        assertThat(result.phone()).isEqualTo("+593987654321");
+        assertThat(result.phone()).isEqualTo("0987654321");
         assertThat(result.avatarUrl()).isEqualTo("https://cdn.ucetrade.edu.ec/avatars/juan.png");
     }
 

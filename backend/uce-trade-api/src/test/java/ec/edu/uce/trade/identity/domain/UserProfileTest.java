@@ -49,14 +49,14 @@ class UserProfileTest {
                 "  Juan P. Mancero ",
                 " Facultad de Ingenieria y Ciencias Aplicadas ",
                 " Student entrepreneur. ",
-                " +593991234567 ",
+                " 0991234567 ",
                 " https://cdn.ucetrade.edu.ec/avatars/juan.png "
         );
 
         assertThat(updated.fullName()).isEqualTo("Juan P. Mancero");
         assertThat(updated.faculty()).isEqualTo("Facultad de Ingenieria y Ciencias Aplicadas");
         assertThat(updated.bio()).isEqualTo("Student entrepreneur.");
-        assertThat(updated.phone()).isEqualTo("+593991234567");
+        assertThat(updated.phone()).isEqualTo("0991234567");
         assertThat(updated.avatarUrl()).isEqualTo("https://cdn.ucetrade.edu.ec/avatars/juan.png");
     }
 
@@ -107,6 +107,16 @@ class UserProfileTest {
         assertThatThrownBy(() -> studentProfile().withDetails("Juan Mancero", "Ingeniería", null, "099-abc", null))
                 .isInstanceOf(IdentityValidationException.class)
                 .hasMessageContaining("Phone");
+    }
+
+    @Test
+    void phoneMustBeAnEcuadorianMobileNumber() {
+        for (String invalid : new String[] {"+593991234567", "022345678", "0891234567", "099123456", "09912345678"}) {
+            assertThatThrownBy(() -> studentProfile().withDetails("Juan Mancero", "Ingeniería", null, invalid, null))
+                    .as("phone %s", invalid)
+                    .isInstanceOf(IdentityValidationException.class)
+                    .hasMessageContaining("start with 09");
+        }
     }
 
     @Test

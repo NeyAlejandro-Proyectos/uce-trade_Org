@@ -60,7 +60,7 @@ class UserPersistenceAdapterTest {
         );
         UserJpaEntity entity = UserJpaEntity.fromDomain(stored);
         entity.applyProfile(entity.toProfile().withDetails(
-                "María Paredes", "Ingeniería", "My bio", "+593991234567", null));
+                "María Paredes", "Ingeniería", "My bio", "0991234567", null));
 
         when(springDataUserRepository.findById(userId)).thenReturn(Optional.of(entity));
         when(springDataUserRepository.saveAndFlush(any(UserJpaEntity.class)))
@@ -80,6 +80,6 @@ class UserPersistenceAdapterTest {
 
         assertThat(entity.toProfile().fullName()).isEqualTo("María José Paredes");
         assertThat(entity.toProfile().bio()).isEqualTo("My bio");
-        assertThat(entity.toProfile().phone()).isEqualTo("+593991234567");
+        assertThat(entity.toProfile().phone()).isEqualTo("0991234567");
     }
 }
