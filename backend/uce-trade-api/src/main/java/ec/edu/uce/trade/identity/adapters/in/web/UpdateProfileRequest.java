@@ -30,8 +30,8 @@ public record UpdateProfileRequest(
         @Size(max = UserProfile.MAX_BIO_LENGTH, message = "Bio must not exceed 500 characters")
         String bio,
 
-        @Schema(description = "Private phone number, only visible to the owner", example = "+593991234567", nullable = true)
-        @Pattern(regexp = UserProfile.PHONE_REGEX, message = "Phone must have 7 to 15 digits and may start with +")
+        @Schema(description = "Private phone number, only visible to the owner", example = "0991234567", nullable = true)
+        @Pattern(regexp = UserProfile.PHONE_REGEX, message = "Phone must have 10 digits and start with 09")
         String phone,
 
         @Schema(

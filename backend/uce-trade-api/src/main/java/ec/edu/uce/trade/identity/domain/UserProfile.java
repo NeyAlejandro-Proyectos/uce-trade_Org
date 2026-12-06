@@ -29,8 +29,8 @@ public record UserProfile(
     public static final int MAX_BIO_LENGTH = 500;
     public static final int MAX_AVATAR_URL_LENGTH = 500;
 
-    /** Optional "+" followed by 7 to 15 digits, for example +593991234567. */
-    public static final String PHONE_REGEX = "^\\+?[0-9]{7,15}$";
+    /** Ecuadorian mobile number: 10 digits starting with 09, for example 0991234567 (same rule as the front-end). */
+    public static final String PHONE_REGEX = "^09[0-9]{8}$";
 
     private static final Pattern PHONE_PATTERN = Pattern.compile(PHONE_REGEX);
 
@@ -63,7 +63,7 @@ public record UserProfile(
         String phoneValue = trimToNull(newPhone);
         if (phoneValue != null && !PHONE_PATTERN.matcher(phoneValue).matches()) {
             throw new IdentityValidationException(
-                    "Phone must have 7 to 15 digits and may start with +"
+                    "Phone must have 10 digits and start with 09"
             );
         }
 
