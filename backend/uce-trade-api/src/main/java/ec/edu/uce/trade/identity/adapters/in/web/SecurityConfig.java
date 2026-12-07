@@ -34,7 +34,7 @@ public class SecurityConfig {
                 .build();
     }
 
-    // Allows the desktop (Tauri) and Android (Capacitor) apps to call the API from their own origins
+    // Allows desktop (Tauri), Android (Capacitor), and S3 static web frontends to call the API
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
@@ -44,7 +44,9 @@ public class SecurityConfig {
                 "https://tauri.localhost",
                 "tauri://localhost",
                 "https://localhost",
-                "http://localhost"
+                "http://localhost",
+                "http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com",
+                "http://uce-trade-frontend-prod-7717.s3-website-us-east-1.amazonaws.com"
         ));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
