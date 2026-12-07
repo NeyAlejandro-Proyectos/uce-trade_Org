@@ -90,6 +90,8 @@ jobs:
       name: ${{ needs.context.outputs.env_name }}
       url: ${{ vars.BASE_URL }}
     steps:
+      - uses: actions/checkout@v4
+
       - name: Configure SSH for target host
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -107,6 +109,7 @@ jobs:
           ENV_SHORT: ${{ needs.context.outputs.env_short }}
           NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
         run: |
+          scp -i ~/.ssh/id_ed25519 deploy/docker-compose.yml "deploy/docker-compose.$ENV_SHORT.yml" "$TARGET:/opt/uce-trade/"
           ssh -i ~/.ssh/id_ed25519 "$TARGET" \
             "cd /opt/uce-trade && \
              export IMAGE_TAG='$IMAGE_TAG' DOCKERHUB_NAMESPACE='$NAMESPACE' && \

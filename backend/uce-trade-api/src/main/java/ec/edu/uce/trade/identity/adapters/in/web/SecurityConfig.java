@@ -34,7 +34,7 @@ public class SecurityConfig {
                 .build();
     }
 
-    // Allows the desktop (Tauri) and Android (Capacitor) apps to call the API from their own origins
+    // Allows local, desktop (Tauri), Android (Capacitor), S3/CloudFront and nip.io origins to call the API
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
@@ -46,8 +46,16 @@ public class SecurityConfig {
                 "https://localhost",
                 "http://localhost"
         ));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedOriginPatterns(List.of(
+                "http://*.s3-website-us-east-1.amazonaws.com",
+                "https://*.s3-website-us-east-1.amazonaws.com",
+                "https://*.s3.amazonaws.com",
+                "https://*.cloudfront.net",
+                "https://*.nip.io"
+        ));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
+        config.setExposedHeaders(List.of("X-Upstream-Addr"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
