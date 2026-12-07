@@ -34,7 +34,7 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 | UT-86 | Connect the sign-up form to the register endpoint (UT-87) | PR #12 |
 | UT-95 | Desktop installer with Tauri | Done |
 | UT-94 | Android APK with Capacitor | PR #11 |
-| UT-88 | Client sign-up screen | To do |
+| UT-88 | Client sign-up screen | PR #24 |
 | UT-90 | Login and logout screens | To do |
 
 ## Getting started
