@@ -108,7 +108,7 @@ jobs:
 
       - name: Install dependencies and build shell for S3
         env:
-          VITE_API_URL: ${{ vars.API_BASE_URL }}
+          VITE_API_URL: ${{ vars.BASE_URL }}
           VITE_APP_ENV: ${{ needs.context.outputs.env_short }}
         run: |
           npm ci
