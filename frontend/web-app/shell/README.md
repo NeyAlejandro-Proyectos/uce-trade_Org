@@ -13,9 +13,10 @@ Module Federation **host application** of UCE Trade. It owns routing, Keycloak O
 - **React 19** + **TypeScript** + **Vite**
 - **MUI** (Material UI) with the institutional theme (`#0d2149`, `#efb034`, Nunito font)
 - **React Hook Form** + **Zod** for forms and validation
+- **TanStack Query** for server state (fetching and caching the API data)
+- **Zustand** for global state (session)
 - **Storybook** for documenting components in isolation
 - **Tauri 2** for the desktop installer
-- **TanStack Query** for server state (fetching and caching the API data)
 
 ## Architecture
 
@@ -23,20 +24,21 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 
 | Layer | Folder | Example |
 |---|---|---|
-| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `StudentSignUpPage`, `ProfileForm`, `ProfilePage` |
-| ViewModel | `src/hooks/` | `useStudentSignUp`, `useMyProfile` |
-| Model | `src/api/`, `src/model/` | `authApi`, `profileApi`, `studentSignUpSchema`, `createProfileSchema` |
+| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `ClientSignUpForm`, `ProfileForm`, `StudentSignUpPage`, `ProfilePage` |
+| ViewModel | `src/hooks/` | `useStudentSignUp`, `useClientSignUp`, `useSessionStore`, `useMyProfile` |
+| Model | `src/api/`, `src/model/` | `authApi`, `profileApi`, `studentSignUpSchema`, `clientSignUpSchema`, `createProfileSchema` |
 
 ## Features implemented
 
 | Jira | Feature | Status |
 |---|---|---|
 | UT-86 | Student sign-up screen with `@uce.edu.ec` validation and account type selector | Done |
-| UT-86 | Connect the sign-up form to the register endpoint (UT-87) | PR #12 |
+| UT-86 | Connect the sign-up form to the register endpoint (UT-87) | Done |
 | UT-95 | Desktop installer with Tauri | Done |
-| UT-94 | Android APK with Capacitor | PR #11 |
-| UT-88 | Client sign-up screen | PR #24 |
+| UT-94 | Android APK with Capacitor | Done |
+| UT-88 | Client sign-up screen | Done |
 | UT-90 | Login and logout screens | To do |
+| UT-116 | Zustand session store | Done |
 | UT-97 | User profile screen (view and edit public and private data) with a mock API until UT-96 is merged | In review |
 
 ## Getting started
