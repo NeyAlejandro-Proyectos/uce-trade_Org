@@ -6,3 +6,4 @@ Custom React hooks that hold the presentation logic and UI state, so components 
 |---|---|
 | `useStudentSignUp.ts` | Creates the sign-up form with React Hook Form + Zod, calls `registerStudent` and maps errors (duplicate email, unexpected error) to form messages. |
 | `useClientSignUp.ts` | Creates the client sign-up form with React Hook Form + Zod, calls `registerClient` and maps errors (409 duplicate email under Email, 400 field errors under each field, unexpected error) to form messages. |
+| `useSessionStore.ts` | Global Zustand store for the session (UT-116): `user`, `accessToken`, `login(user, token)` and `logout()`. Kept in memory. Used by every screen that needs the logged-in user. |
