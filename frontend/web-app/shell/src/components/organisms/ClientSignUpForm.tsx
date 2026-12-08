@@ -4,7 +4,12 @@ import Button from '../atoms/Button';
 import AccountTypeSelector from '../molecules/AccountTypeSelector';
 import { useClientSignUp } from '../../hooks/useClientSignUp';
 
-export default function ClientSignUpForm({ onSelectStudent }: { onSelectStudent?: () => void }) {
+type Props = {
+    onSelectStudent?: () => void;
+    onLogin?: () => void;
+};
+
+export default function ClientSignUpForm({ onSelectStudent, onLogin }: Props) {
     const { form, onSubmit, success } = useClientSignUp();
     const { formState: { errors, isSubmitting } } = form;
 
@@ -33,8 +38,8 @@ export default function ClientSignUpForm({ onSelectStudent }: { onSelectStudent?
             )}
 
             <Typography variant="body2" sx={{ mt: 2 }}>
-                Already have an account? <Link href="#" underline="hover">Log in</Link>
-            </Typography>
+                Already have an account?{' '}
+                <Link component="button" type="button" underline="hover" onClick={onLogin}>Log in</Link>            </Typography>
         </Paper>
     );
 }
