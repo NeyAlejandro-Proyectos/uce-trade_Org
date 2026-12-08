@@ -10,9 +10,9 @@ type Story = StoryObj<typeof meta>;
 
 const studentProfile: UserProfile = {
     id: '1',
-    email: 'kdmoralesv@uce.edu.ec',
+    email: 'sandrade@uce.edu.ec',
     role: 'UCE_STUDENT',
-    fullName: 'Karina Morales',
+    fullName: 'Sofía Andrade',
     faculty: 'Facultad de Ingeniería y Ciencias Aplicadas',
     bio: 'I sell handmade crafts and design services',
     phone: '0991234567',

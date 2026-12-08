@@ -3,10 +3,10 @@ import { ValidationError } from './authApi';
 
 // Temporary mock until UT-96 (GET/PUT /api/v1/users/me) is merged and the login (UT-90) gives us a token
 let mockProfile: UserProfile = {
-    id: '8f14e45f-ea9a-4b12-9c31-1029384756ab',
-    email: 'kdmoralesv@uce.edu.ec',
+    id: '00000000-0000-0000-0000-000000000001',
+    email: 'sandrade@uce.edu.ec',
     role: 'UCE_STUDENT',
-    fullName: 'Karina Morales',
+    fullName: 'Sofía Andrade',
     faculty: 'Facultad de Ingeniería y Ciencias Aplicadas',
     bio: null,
     phone: null,
