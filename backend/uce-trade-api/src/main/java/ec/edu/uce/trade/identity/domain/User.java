@@ -122,11 +122,6 @@ public record User(
         if (normalizedEmail == null || !EMAIL_PATTERN.matcher(normalizedEmail).matches()) {
             throw new IdentityValidationException("Email must be a valid email address");
         }
-        if (normalizedEmail.endsWith(UCE_EMAIL_DOMAIN)) {
-            throw new IdentityValidationException(
-                    "Client registration cannot use a " + UCE_EMAIL_DOMAIN + " email address"
-            );
-        }
         if (password == null || password.isBlank() || password.length() < MIN_PASSWORD_LENGTH) {
             throw new IdentityValidationException(
                     "Password must be at least " + MIN_PASSWORD_LENGTH + " characters long"

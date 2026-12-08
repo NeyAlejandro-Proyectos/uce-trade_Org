@@ -1,27 +1,27 @@
 import { Paper, Typography } from '@mui/material';
 import Button from '../atoms/Button';
-import type { Session } from '../../model/login';
+import type { SessionUser } from '../../model/session';
 
-const ROLE_LABEL: Record<Session['role'], string> = {
+const ROLE_LABEL: Record<SessionUser['role'], string> = {
     UCE_STUDENT: 'UCE Student',
     UCE_CLIENT: 'UCE Client',
     UCE_ADMIN: 'UCE Admin',
 };
 
 type Props = {
-    session: Session;
+    user: SessionUser;
     onLogout: () => void;
     loggingOut?: boolean;
 };
 
-export default function UserMenu({ session, onLogout, loggingOut = false }: Props) {
+export default function UserMenu({ user, onLogout, loggingOut = false }: Props) {
     return (
         <Paper variant="outlined" sx={{ p: 4, borderRadius: 4, width: '100%', maxWidth: 440 }}>
             <Typography variant="h4" component="h1" sx={{ fontWeight: 800, color: 'primary.main' }}>
-                Hello, {session.fullName}
+                Hello, {user.fullName}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                {session.email} · {ROLE_LABEL[session.role]}
+                {user.email} · {ROLE_LABEL[user.role]}
             </Typography>
             <Button variant="outlined" onClick={onLogout} disabled={loggingOut} sx={{ mt: 3 }}>
                 Log out

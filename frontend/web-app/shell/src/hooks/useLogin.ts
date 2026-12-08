@@ -1,17 +1,22 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { loginSchema, type Login, type Session } from '../model/login';
+import { loginSchema, type Login } from '../model/login';
 import { login, InvalidCredentialsError } from '../api/authApi';
+import { useSessionStore } from './useSessionStore';
 
-export function useLogin(onSuccess: (session: Session) => void) {
+// Login ViewModel: validates the form, calls login() and saves the user and token
+// in the global Zustand session store (UT-116), so every screen can read them.
+export function useLogin(onSuccess?: () => void) {
+    const startSession = useSessionStore((state) => state.login);
     const form = useForm<Login>({
         resolver: zodResolver(loginSchema),
     });
 
     const onSubmit = form.handleSubmit(async (data) => {
         try {
-            const session = await login(data);
-            onSuccess(session);
+            const { user, accessToken } = await login(data);
+            startSession(user, accessToken);
+            onSuccess?.();
         } catch (e) {
             if (e instanceof InvalidCredentialsError) {
                 // Wrong email or password: keep the email, clear only the password

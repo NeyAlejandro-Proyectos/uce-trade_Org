@@ -15,6 +15,7 @@ Module Federation **host application** of UCE Trade. It owns routing, Keycloak O
 - **React Hook Form** + **Zod** for forms and validation
 - **Storybook** for documenting components in isolation
 - **Tauri 2** for the desktop installer
+- **Zustand** for global state (session)
 
 ## Architecture
 
@@ -22,9 +23,9 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 
 | Layer | Folder | Example |
 |---|---|---|
-| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `LoginForm`, `UserMenu`, `LoginPage`, `HomePage` |
-| ViewModel | `src/hooks/` | `useStudentSignUp`, `useLogin`, `useSession` |
-| Model | `src/api/`, `src/model/` | `authApi`, `studentSignUpSchema`, `loginSchema` |
+| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `ClientSignUpForm`, `LoginForm`, `UserMenu`, `StudentSignUpPage`, `LoginPage`, `HomePage` |
+| ViewModel | `src/hooks/` | `useStudentSignUp`, `useClientSignUp`, `useLogin`, `useLogout`, `useSessionStore` |
+| Model | `src/api/`, `src/model/` | `authApi`, `studentSignUpSchema`, `clientSignUpSchema`, `loginSchema` |
 
 ## Features implemented
 
@@ -34,8 +35,9 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 | UT-86 | Connect the sign-up form to the register endpoint (UT-87) | Done |
 | UT-95 | Desktop installer with Tauri | Done |
 | UT-94 | Android APK with Capacitor | Done |
-| UT-88 | Client sign-up screen | Backlog |
-| UT-90 | Login and logout screens (mocked until the Keycloak login from UT-91 is ready) | Done |
+| UT-88 | Client sign-up screen | Done |
+| UT-90 | Login and logout screens (mocked until the Keycloak login from UT-91 is ready) | In review |
+| UT-116 | Zustand session store | Done |
 
 ## Getting started
 

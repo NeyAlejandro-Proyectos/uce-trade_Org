@@ -2,14 +2,13 @@ import { Alert, Link, Paper, Typography } from '@mui/material';
 import FormField from '../molecules/FormField';
 import Button from '../atoms/Button';
 import { useLogin } from '../../hooks/useLogin';
-import type { Session } from '../../model/login';
 
 type Props = {
-    onSuccess?: (session: Session) => void;
+    onSuccess?: () => void;
     onSignUp?: () => void;
 };
 
-export default function LoginForm({ onSuccess = () => {}, onSignUp }: Props) {
+export default function LoginForm({ onSuccess, onSignUp }: Props) {
     const { form, onSubmit } = useLogin(onSuccess);
     const { formState: { errors, isSubmitting } } = form;
 

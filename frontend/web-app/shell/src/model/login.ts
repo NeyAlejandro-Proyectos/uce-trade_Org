@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { SessionUser } from './session';
 
 export const loginSchema = z.object({
     email: z.string().trim().email('Enter a valid email'),
@@ -7,11 +8,8 @@ export const loginSchema = z.object({
 
 export type Login = z.infer<typeof loginSchema>;
 
-export type UserRole = 'UCE_STUDENT' | 'UCE_CLIENT' | 'UCE_ADMIN';
-
-// Signed-in user kept in memory while the app is open
-export type Session = {
-    email: string;
-    fullName: string;
-    role: UserRole;
+// What a successful login returns; it is saved in the Zustand session store (UT-116)
+export type LoginResult = {
+    user: SessionUser;
+    accessToken: string;
 };
