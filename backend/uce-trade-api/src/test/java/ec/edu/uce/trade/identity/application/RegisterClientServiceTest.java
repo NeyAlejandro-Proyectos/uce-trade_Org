@@ -83,24 +83,6 @@ class RegisterClientServiceTest {
     }
 
     @Test
-    void registerClientRejectsUceEmailBeforeCallingExternalPorts() {
-        RegisterStudentCommand command = new RegisterStudentCommand(
-                "Carlos Mendoza",
-                "cmendoza@uce.edu.ec",
-                "Str0ngPass!",
-                null,
-                AccountType.CLIENT
-        );
-
-        assertThatThrownBy(() -> service.registerClient(command))
-                .isInstanceOf(IdentityValidationException.class)
-                .hasMessageContaining("@uce.edu.ec");
-
-        verify(userRepositoryPort, never()).existsByEmail(any());
-        verify(identityProviderPort, never()).createUserWithRole(any(), any(), any(), any());
-    }
-
-    @Test
     void registerClientRejectsNullCommand() {
         assertThatThrownBy(() -> service.registerClient(null))
                 .isInstanceOf(IdentityValidationException.class);

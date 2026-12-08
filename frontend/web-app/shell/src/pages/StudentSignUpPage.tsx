@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, Box, Paper, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import StudentSignUpForm from '../components/organisms/StudentSignUpForm';
-import AccountTypeSelector, { type AccountType } from '../components/molecules/AccountTypeSelector';
+import ClientSignUpForm from '../components/organisms/ClientSignUpForm';
+import { type AccountType } from '../components/molecules/AccountTypeSelector';
 
 export default function StudentSignUpPage() {
     const [accountType, setAccountType] = useState<AccountType>('student');
@@ -11,14 +12,7 @@ export default function StudentSignUpPage() {
             {accountType === 'student' ? (
                 <StudentSignUpForm onSelectClient={() => setAccountType('client')} />
             ) : (
-                // Temporary until the client sign-up screen from UT-88 is ready
-                <Paper variant="outlined" sx={{ p: 4, borderRadius: 4, width: '100%', maxWidth: 440 }}>
-                    <Typography variant="h4" component="h1" sx={{ fontWeight: 800, color: 'primary.main' }}>
-                        Create your account
-                    </Typography>
-                    <AccountTypeSelector value="client" onChange={setAccountType} />
-                    <Alert severity="info" sx={{ mt: 3 }}>Client sign-up will be available soon.</Alert>
-                </Paper>
+                <ClientSignUpForm onSelectStudent={() => setAccountType('student')} />
             )}
         </Box>
     );

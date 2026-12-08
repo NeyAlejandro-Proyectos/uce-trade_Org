@@ -23,9 +23,9 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 
 | Layer | Folder | Example |
 |---|---|---|
-| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `StudentSignUpPage` |
-| ViewModel | `src/hooks/` | `useStudentSignUp`, `useSessionStore` |
-| Model | `src/api/`, `src/model/` | `authApi`, `studentSignUpSchema` |
+| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `ClientSignUpForm`, `StudentSignUpPage` |
+| ViewModel | `src/hooks/` | `useStudentSignUp`, `useClientSignUp`, `useSessionStore` |
+| Model | `src/api/`, `src/model/` | `authApi`, `studentSignUpSchema`, `clientSignUpSchema` |
 
 ## Features implemented
 
@@ -35,9 +35,9 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 | UT-86 | Connect the sign-up form to the register endpoint (UT-87) | Done |
 | UT-95 | Desktop installer with Tauri | Done |
 | UT-94 | Android APK with Capacitor | Done |
-| UT-88 | Client sign-up screen | To do |
+| UT-88 | Client sign-up screen | Done |
 | UT-90 | Login and logout screens | To do |
-| UT-116 | Zustand session store | PR #26 |
+| UT-116 | Zustand session store | In review |
 
 ## Getting started
 
