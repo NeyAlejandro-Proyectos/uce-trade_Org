@@ -23,9 +23,9 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 
 | Layer | Folder | Example |
 |---|---|---|
-| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `ClientSignUpForm`, `StudentSignUpPage` |
-| ViewModel | `src/hooks/` | `useStudentSignUp`, `useClientSignUp`, `useSessionStore` |
-| Model | `src/api/`, `src/model/` | `authApi`, `studentSignUpSchema`, `clientSignUpSchema` |
+| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `ClientSignUpForm`, `LoginForm`, `UserMenu`, `StudentSignUpPage`, `LoginPage`, `HomePage` |
+| ViewModel | `src/hooks/` | `useStudentSignUp`, `useClientSignUp`, `useLogin`, `useLogout`, `useSessionStore` |
+| Model | `src/api/`, `src/model/` | `authApi`, `studentSignUpSchema`, `clientSignUpSchema`, `loginSchema` |
 
 ## Features implemented
 
@@ -36,8 +36,8 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 | UT-95 | Desktop installer with Tauri | Done |
 | UT-94 | Android APK with Capacitor | Done |
 | UT-88 | Client sign-up screen | Done |
-| UT-90 | Login and logout screens | To do |
-| UT-116 | Zustand session store | In review |
+| UT-90 | Login and logout screens (mocked until the Keycloak login from UT-91 is ready) | In review |
+| UT-116 | Zustand session store | Done |
 
 ## Getting started
 
@@ -53,6 +53,15 @@ npm run build --workspace=@uce-trade/shell
 # Storybook (http://localhost:6006)
 npm run storybook --workspace=@uce-trade/shell
 ```
+
+### Demo accounts (login)
+
+Until the Keycloak login (UT-91) is connected, `login()` in `src/api/authApi.ts` is mocked. Use password `Uce12345` with:
+
+| Email | Role |
+|---|---|
+| `student@uce.edu.ec` | UCE Student |
+| `client@gmail.com` | UCE Client |
 
 Desktop and mobile instructions are in [`src-tauri/README.md`](src-tauri/README.md) and in the `android/` folder.
 
