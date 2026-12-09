@@ -13,9 +13,10 @@ Module Federation **host application** of UCE Trade. It owns routing, Keycloak O
 - **React 19** + **TypeScript** + **Vite**
 - **MUI** (Material UI) with the institutional theme (`#0d2149`, `#efb034`, Nunito font)
 - **React Hook Form** + **Zod** for forms and validation
+- **TanStack Query** for server state (fetching and caching the API data)
+- **Zustand** for global state (session)
 - **Storybook** for documenting components in isolation
 - **Tauri 2** for the desktop installer
-- **Zustand** for global state (session)
 
 ## Architecture
 
@@ -23,9 +24,9 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 
 | Layer | Folder | Example |
 |---|---|---|
-| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `ClientSignUpForm`, `LoginForm`, `UserMenu`, `StudentSignUpPage`, `LoginPage`, `HomePage` |
-| ViewModel | `src/hooks/` | `useStudentSignUp`, `useClientSignUp`, `useLogin`, `useLogout`, `useSessionStore` |
-| Model | `src/api/`, `src/model/` | `authApi`, `studentSignUpSchema`, `clientSignUpSchema`, `loginSchema` |
+| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `ClientSignUpForm`, `LoginForm`, `UserMenu`, `ProfileForm`, `StudentSignUpPage`, `LoginPage`, `HomePage`, `ProfilePage` |
+| ViewModel | `src/hooks/` | `useStudentSignUp`, `useClientSignUp`, `useLogin`, `useLogout`, `useSessionStore`, `useMyProfile` |
+| Model | `src/api/`, `src/model/` | `authApi`, `profileApi`, `studentSignUpSchema`, `clientSignUpSchema`, `loginSchema`, `createProfileSchema` |
 
 ## Features implemented
 
@@ -38,6 +39,7 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 | UT-88 | Client sign-up screen | Done |
 | UT-90 | Login and logout screens (mocked until the Keycloak login from UT-91 is ready) | In review |
 | UT-116 | Zustand session store | Done |
+| UT-97 | User profile screen (view and edit public and private data) with a mock API until UT-96 is merged | In review |
 
 ## Getting started
 
