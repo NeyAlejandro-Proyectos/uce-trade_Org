@@ -1,0 +1,16 @@
+# US-03 — Technical plan
+
+## Design
+
+1. Enable Spring Security OAuth2 Resource Server JWT verification in `backend/uce-trade-api` (`spring-boot-starter-oauth2-resource-server`, Keycloak `issuer-uri` / `jwk-set-uri` for realm `uce-trade`, and a `JwtAuthenticationConverter` mapping Keycloak `realm_access.roles` to `ROLE_UCE_STUDENT`, `ROLE_UCE_CLIENT`, and `ROLE_UCE_ADMIN`). Keep `SecurityConfig` stateless and route public traffic through `backend/api-gateway` with CORS and rate limiting retained.
+2. Implement `POST /api/v1/auth/sync` in `identity` (`AuthController` -> `SyncUserUseCase` / `SyncUserService` -> `UserRepositoryPort`) using verified JWT claims (`sub`, `email`, `name`, realm role) so users created directly in Keycloak or via registration stay synchronized in PostgreSQL `users` (`201` on creation, `200` on update, `401` on invalid/missing token).
+3. Replace the `UT-90` mock `login()` and `logout()` functions in `frontend/web-app/shell/src/api/authApi.ts` with real Keycloak OAuth2/OIDC integration (`UT-91`), keeping the `useLogin`, `useLogout`, `useSessionStore` (Zustand), `LoginForm`, `LoginPage`, and `UserMenu` MVVM boundaries intact. Do not store sensitive secrets in `localStorage` if an in-memory/PKCE session strategy is used; document the chosen token-storage trade-off clearly.
+4. Preserve generic `InvalidCredentialsError` handling in `useLogin` (clear `password`, retain `email`, show non-enumerating error alert) and guaranteed `useSessionStore.logout()` cleanup inside `useLogout`'s `finally` block.
+5. Add backend security/controller tests (`SecurityMockMvcRequestPostProcessors.jwt()`, `401`/`403` boundary tests, `SyncUserServiceTest`) and frontend tests for `LoginForm`, `useLogin`, `useLogout`, `UserMenu`, and `useSessionStore`. Keep Postman `Keycloak - Get Token` and `Sync User` contracts aligned.
+
+## ODD
+
+- **Structured events:** `identity.auth.login.started`, `identity.auth.login.succeeded`, `identity.auth.login.failed`, `identity.auth.logout.completed`, `identity.auth.sync.succeeded`, `identity.auth.sync.failed`, and `identity.jwt.validation.failed`. Include timestamp, correlation ID, outcome, duration, and bounded failure category (`invalid_credentials`, `expired_token`, `invalid_signature`, `missing_role`, `jwks_unavailable`). Never log passwords, JWT strings, `Authorization` headers, or user emails.
+- **Health:** Verify `GET /actuator/health` responds `200`/`{"status":"UP"}`. Keycloak OIDC/JWKS endpoint reachability and PostgreSQL availability are readiness dependencies for JWT validation and `/api/v1/auth/sync`; keep public health output sanitized.
+- **Metrics:** Bounded-cardinality Micrometer metrics: `identity.auth.login.requests` and `.failures` counters; `identity.auth.jwt.validation.failures` counter tagged by bounded `reason`; `identity.auth.sync.requests` and `.failures` counters; `identity.keycloak.token.duration` and `identity.auth.sync.duration` timers. Alert on spikes in `401`/JWKS validation errors, Keycloak token latency, and sync 5xx responses.
+- **Verification:** Assert that failed logins, invalid/expired JWT rejections (`401`), insufficient-role rejections (`403`), and `/api/v1/auth/sync` calls emit the expected structured events and bounded metrics with zero secret or token leakage.

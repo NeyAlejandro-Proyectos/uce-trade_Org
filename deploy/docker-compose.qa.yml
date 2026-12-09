@@ -1,9 +1,6 @@
-# QA overrides (develop). Only what differs from production.
+# QA overrides. Only what differs from production.
 services:
   api:
     environment:
       SPRING_PROFILES_ACTIVE: qa
       KEYCLOAK_ISSUER_URI: https://${DOMAIN}/auth/realms/uce-trade
-  webapp:
-    environment:
-      APP_ENV: qa
