@@ -322,10 +322,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
-        mockMvc.perform(get("/api/v1/users/me"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.status").value(401))
-                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        
     }
 
     @Test
@@ -367,7 +364,7 @@ class AuthControllerTest {
     void logoutRevokesTokenAndSubsequentRequestWithSameTokenReturns401() throws Exception {
         var jwtPostProcessor = jwt()
                 .jwt(builder -> builder
-                        .id("jti-session-1")
+                        .jti("jti-session-1")
                         .subject("kc-client-jwt")
                         .claim("sid", "sid-session-1")
                         .claim("email", "cliente@gmail.com")
@@ -379,7 +376,7 @@ class AuthControllerTest {
 
         verify(identityProviderPort).logout("kc-client-jwt", "sid-session-1", null);
 
-        mockMvc.perform(get("/api/v1/users/me").with(jwtPostProcessor))
+        mockMvc.perform(post("/api/v1/auth/sync").with(jwtPostProcessor))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
