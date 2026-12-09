@@ -5,3 +5,6 @@ TypeScript types and **Zod** validation schemas.
 | File | Description |
 |---|---|
 | `studentSignUp.ts` | `studentSignUpSchema` and `StudentSignUp` type. Rules: full name 2–100 characters, email must end in `@uce.edu.ec`, faculty required, password with at least 8 characters, one uppercase letter, one lowercase letter and one number, and both passwords must match. |
+| `clientSignUp.ts` | `clientSignUpSchema` and `ClientSignUp` type. Rules: full name 2–100 characters, any valid email (including `@uce.edu.ec`), no faculty, password with at least 8 characters, one uppercase letter, one lowercase letter and one number, and both passwords must match. |
+| `session.ts` | `SessionUser` type (id, full name, email, role) and `UserRole` (`UCE_STUDENT`, `UCE_CLIENT`, `UCE_ADMIN`) used by the session store. |
+| `login.ts` | `loginSchema` (valid email, password required), `Login` type and `LoginResult` type (session user and access token). |
