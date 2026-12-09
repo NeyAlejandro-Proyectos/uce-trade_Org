@@ -9,6 +9,7 @@ export const Student: Story = {
     args: {
         user: { id: '00000000-0000-0000-0000-000000000001', email: 'student@uce.edu.ec', fullName: 'Demo Student', role: 'UCE_STUDENT' },
         onLogout: () => {},
+        onOpenProfile: () => {},
     },
 };
 

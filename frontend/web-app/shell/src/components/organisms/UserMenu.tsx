@@ -11,10 +11,11 @@ const ROLE_LABEL: Record<SessionUser['role'], string> = {
 type Props = {
     user: SessionUser;
     onLogout: () => void;
+    onOpenProfile?: () => void;
     loggingOut?: boolean;
 };
 
-export default function UserMenu({ user, onLogout, loggingOut = false }: Props) {
+export default function UserMenu({ user, onLogout, onOpenProfile,loggingOut = false }: Props) {
     return (
         <Paper variant="outlined" sx={{ p: 4, borderRadius: 4, width: '100%', maxWidth: 440 }}>
             <Typography variant="h4" component="h1" sx={{ fontWeight: 800, color: 'primary.main' }}>
@@ -23,7 +24,12 @@ export default function UserMenu({ user, onLogout, loggingOut = false }: Props) 
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                 {user.email} · {ROLE_LABEL[user.role]}
             </Typography>
-            <Button variant="outlined" onClick={onLogout} disabled={loggingOut} sx={{ mt: 3 }}>
+            {onOpenProfile && (
+                <Button onClick={onOpenProfile} sx={{ mt: 3 }}>
+                    My profile
+                </Button>
+            )}
+            <Button variant="outlined" onClick={onLogout} disabled={loggingOut} sx={{ mt: 2 }}>
                 Log out
             </Button>
         </Paper>
