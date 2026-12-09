@@ -1,29 +1,29 @@
-﻿# One domain per environment. Caddy issues HTTPS certificates automatically.
+# One domain per environment. Caddy issues HTTPS certificates automatically.
 {$DOMAIN} {
-        handle /api/* {
-                reverse_proxy gateway:8080
-        }
-        handle /graphql {
-                reverse_proxy gateway:8080
-        }
-        handle /ws* {
-                reverse_proxy gateway:8080
-        }
-        # Only the health endpoint of Actuator is public (used by the smoke test).
-        handle /actuator/health {
-                reverse_proxy gateway:8080
-        }
-        handle /auth/* {
-                reverse_proxy keycloak:8080
-        }
-        redir /n8n /n8n/ 308
-        handle /n8n/* {
-                reverse_proxy n8n:5678 {
-                        flush_interval -1
-                }
-        }
+	handle /api/* {
+		reverse_proxy gateway:8080
+	}
+	handle /graphql {
+		reverse_proxy gateway:8080
+	}
+	handle /ws* {
+		reverse_proxy gateway:8080
+	}
+	# Only the health endpoint of Actuator is public (used by the smoke test).
+	handle /actuator/health {
+		reverse_proxy gateway:8080
+	}
+	handle /auth/* {
+		reverse_proxy keycloak:8080
+	}
+	redir /n8n /n8n/ 308
+	handle /n8n/* {
+		reverse_proxy n8n:5678 {
+			flush_interval -1
+		}
+	}
 }
 
 landing.{$DOMAIN} {
-        reverse_proxy landing:80
+	reverse_proxy landing:80
 }

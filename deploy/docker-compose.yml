@@ -1,4 +1,4 @@
-﻿# Base stack (shared by QA and production). Overrides: docker-compose.qa.yml / docker-compose.prod.yml
+# Base stack (shared by QA and production). Overrides: docker-compose.qa.yml / docker-compose.prod.yml
 # Frontend web-app is hosted on Amazon S3; EC2 runs backend, gateway, landing, keycloak, and data stores.
 services:
   api:

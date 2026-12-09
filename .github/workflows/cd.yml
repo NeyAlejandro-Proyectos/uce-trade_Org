@@ -1,4 +1,4 @@
-﻿name: CD
+name: CD
 
 # UT-102: test -> QA, main -> production. Backend/landing on EC2; web-app built with VITE_API_URL and synced to S3.
 on:
@@ -90,6 +90,7 @@ jobs:
             API_BASE_URL=${{ vars.API_BASE_URL }}
           cache-from: type=gha,scope=${{ matrix.image }}-${{ needs.context.outputs.env_short }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ needs.context.outputs.env_short }}
+  # Note: AWS Academy lab credentials (including AWS_SESSION_TOKEN) expire periodically; refresh them in qa/production environments per lab session.
 
   deploy-s3:
     name: Build and sync frontend to S3 (${{ needs.context.outputs.env_name }})
