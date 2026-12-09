@@ -1,4 +1,4 @@
-﻿# US-02 — Register a client account
+# US-02 — Register a client account
 
 ## User story
 

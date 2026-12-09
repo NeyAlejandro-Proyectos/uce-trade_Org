@@ -1,4 +1,4 @@
-﻿# US-02 — Implementation tasks
+# US-02 — Implementation tasks
 
 - [ ] Reconcile `CLIENT` registration rules across `User.createClient`, `RegisterRequest`, `clientSignUpSchema`, `AuthController` OpenAPI docs, `infra/keycloak/README.md`, and `postman/UCE Trade API.postman_collection.json` (allow any valid email including `@uce.edu.ec` for `CLIENT` per FR-03, enforce password complexity, keep `faculty` optional).
 - [ ] Verify `POST /api/v1/auth/register` with `accountType: "CLIENT"` returns `201 Created` (`AccountType.CLIENT`, `UserRole.UCE_CLIENT`), RFC 7807 `400` `VALIDATION_ERROR`, and `409` `CONFLICT`.

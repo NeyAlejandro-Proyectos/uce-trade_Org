@@ -1,4 +1,4 @@
-﻿# US-02 — Technical plan
+# US-02 — Technical plan
 
 ## Design
 

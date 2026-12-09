@@ -1,4 +1,4 @@
-﻿# US-02 — AI prompts and traceability
+# US-02 — AI prompts and traceability
 
 Use these prompts only with the repository code and current story contract; review generated changes for security and architectural fit.
 
