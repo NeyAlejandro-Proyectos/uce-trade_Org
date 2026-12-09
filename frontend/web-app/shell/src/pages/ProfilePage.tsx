@@ -1,13 +1,20 @@
-import { Alert, Box, CircularProgress, Typography } from '@mui/material';
+import { Alert, Box, Button,CircularProgress, Typography } from '@mui/material';
 import ProfileForm from '../components/organisms/ProfileForm';
 import { useMyProfile } from '../hooks/useMyProfile';
 
-export default function ProfilePage() {
+type Props = { onBack?: () => void };
+
+export default function ProfilePage({ onBack }: Props) {
     const { profile, isLoading, isError, isStudent, form, onSubmit, isSaving, saved } = useMyProfile();
     const rootError = form.formState.errors.root?.message;
 
     return (
         <Box sx={{ maxWidth: 1100, mx: 'auto', px: 2, py: 6 }}>
+            {onBack && (
+                <Button variant="text" onClick={onBack} sx={{ mb: 2 }}>
+                    ← Back
+                </Button>
+            )}
             <Typography variant="h4" component="h1" sx={{ fontWeight: 800, color: 'primary.main' }}>
                 My profile
             </Typography>
