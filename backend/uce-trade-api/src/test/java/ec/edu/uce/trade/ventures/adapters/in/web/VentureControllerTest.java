@@ -15,8 +15,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import ec.edu.uce.trade.identity.adapters.in.web.GlobalExceptionHandler;
-import ec.edu.uce.trade.identity.adapters.in.web.SecurityConfig;
+import ec.edu.uce.trade.identity.adapters.in.web.SecurityTestConfig;
 import ec.edu.uce.trade.ventures.application.GetCurrentCommissionUseCase;
 import ec.edu.uce.trade.ventures.application.ManageVenturesUseCase;
 import ec.edu.uce.trade.ventures.application.VentureCommand;
@@ -40,7 +39,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = {VentureController.class, CommissionController.class})
-@Import({SecurityConfig.class, GlobalExceptionHandler.class, VentureExceptionHandler.class})
+@Import({SecurityTestConfig.class, VentureExceptionHandler.class})
 class VentureControllerTest {
 
     private static final String KEYCLOAK_ID = "kc-student-1";

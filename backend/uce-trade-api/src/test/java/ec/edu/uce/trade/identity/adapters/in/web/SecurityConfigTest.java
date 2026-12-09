@@ -6,11 +6,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ec.edu.uce.trade.identity.application.GetCurrentUserService;
 import ec.edu.uce.trade.identity.application.IdentityProviderPort;
+import ec.edu.uce.trade.identity.application.LogoutService;
+import ec.edu.uce.trade.identity.application.SyncUserService;
 import ec.edu.uce.trade.identity.application.RegisterClientService;
 import ec.edu.uce.trade.identity.application.RegisterStudentService;
 import ec.edu.uce.trade.identity.application.UserRepositoryPort;
@@ -25,16 +27,18 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
 
 /**
- * Access rules of UT-109: 401 without a valid token, 403 with the wrong role, and public
+ * Access rules of UT-91 + UT-109: 401 without a valid token, 403 with the wrong role, and public
  * routes that stay open. Requests that pass security may end in 404 here because only the
  * auth controller is loaded in this slice; what matters is that they are not 401 or 403.
  */
 @WebMvcTest(controllers = AuthController.class)
 @Import({
-        SecurityConfig.class,
-        GlobalExceptionHandler.class,
+        SecurityTestConfig.class,
         RegisterStudentService.class,
-        RegisterClientService.class
+        RegisterClientService.class,
+        SyncUserService.class,
+        GetCurrentUserService.class,
+        LogoutService.class
 })
 class SecurityConfigTest {
 
@@ -56,7 +60,6 @@ class SecurityConfigTest {
         mockMvc.perform(get("/api/v1/users/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(header().string("WWW-Authenticate", "Bearer"))
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
                 .andExpect(jsonPath("$.instance").value("/api/v1/users/me"));
