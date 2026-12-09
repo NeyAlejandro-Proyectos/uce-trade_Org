@@ -100,11 +100,9 @@ public class UserController {
     }
 
     /**
-     * Public profile. The API Specification (Confluence) names it {@code GET /api/v1/users/{id}}
-     * and the Jira task UT-96 names it {@code GET /api/v1/users/{id}/public}; both paths are
-     * served until the team keeps only one.
+     * Public profile, {@code GET /api/v1/users/{id}} (API Specification 3.1). No token needed.
      */
-    @GetMapping({"/{id}", "/{id}/public"})
+    @GetMapping("/{id}")
     @Operation(
             summary = "Get a public profile",
             description = "Returns the public profile of a user or entrepreneur. Email and phone are never included."

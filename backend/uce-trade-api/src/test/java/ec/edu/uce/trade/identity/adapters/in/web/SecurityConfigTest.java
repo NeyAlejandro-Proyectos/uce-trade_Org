@@ -102,7 +102,7 @@ class SecurityConfigTest {
 
     @Test
     void studentPassesTheVentureRules() throws Exception {
-        mockMvc.perform(get("/api/v1/ventures/my")
+        mockMvc.perform(get("/api/v1/ventures/me")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_UCE_STUDENT"))))
                 .andExpect(passedSecurity());
     }
@@ -141,6 +141,64 @@ class SecurityConfigTest {
         mockMvc.perform(get("/actuator/health")).andExpect(passedSecurity());
         mockMvc.perform(get("/v3/api-docs")).andExpect(passedSecurity());
         mockMvc.perform(get("/swagger-ui.html")).andExpect(passedSecurity());
+    }
+
+    @Test
+    void myVenturesNeedATokenEvenThoughVentureDetailsArePublic() throws Exception {
+        mockMvc.perform(get("/api/v1/ventures/me")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/ventures/me")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_UCE_CLIENT"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void publicRoutesOfTheApiSpecificationDoNotNeedAToken() throws Exception {
+        String ventureId = "a1b2c3d4-5678-90ab-cdef-112233445566";
+        for (String path : new String[] {
+                "/api/v1/ventures/" + ventureId,
+                "/api/v1/ventures/" + ventureId + "/comments",
+                "/api/v1/ventures/" + ventureId + "/reviews",
+                "/api/v1/catalog/home",
+                "/api/v1/catalog/ventures",
+                "/api/v1/search/suggest",
+                "/api/v1/search/semantic",
+                "/api/v1/categories"
+        }) {
+            mockMvc.perform(get(path)).andExpect(passedSecurity());
+        }
+    }
+
+    @Test
+    void onlyStudentsAndClientsCanEditTheirProfile() throws Exception {
+        mockMvc.perform(put("/api/v1/users/me")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_UCE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/v1/users/me")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_UCE_STUDENT")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(passedSecurity());
+    }
+
+    @Test
+    void tokenWithoutAPlatformRoleCannotReadAProfile() throws Exception {
+        mockMvc.perform(get("/api/v1/users/me").with(jwt()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void dashboardsAreLimitedToTheirRole() throws Exception {
+        mockMvc.perform(get("/api/v1/dashboards/student")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_UCE_CLIENT"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/dashboards/admin")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_UCE_STUDENT"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/dashboards/student")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_UCE_STUDENT"))))
+                .andExpect(passedSecurity());
     }
 
     @Test
