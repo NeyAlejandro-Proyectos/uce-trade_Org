@@ -15,3 +15,13 @@ export const Default: Story = {
         );
     },
 };
+
+export const Multiline: Story = {
+    render: () => {
+        const form = useForm<{ bio: string }>();
+        return (
+            <FormField form={form} name="bio" label="About me" multiline rows={3}
+                       hint="Shown on your venture pages" />
+        );
+    },
+};
