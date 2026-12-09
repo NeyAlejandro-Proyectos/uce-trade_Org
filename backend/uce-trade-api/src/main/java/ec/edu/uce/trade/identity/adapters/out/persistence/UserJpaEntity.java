@@ -16,8 +16,13 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.SQLRestriction;
 
+/**
+ * {@code users} table. Soft-deleted users are kept but hidden from every query.
+ */
 @Entity
+@SQLRestriction("deleted_at IS NULL")
 @Table(
         name = "users",
         uniqueConstraints = {
