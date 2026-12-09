@@ -34,6 +34,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     static final String STUDENT = "UCE_STUDENT";
+    static final String CLIENT = "UCE_CLIENT";
     static final String ADMIN = "UCE_ADMIN";
 
     private static final List<String> DEFAULT_ALLOWED_ORIGINS = List.of(
@@ -82,17 +83,43 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
 
-                        // User profiles (US-04): "me" needs a token; public profiles of other users do not.
-                        .requestMatchers("/api/v1/users/me").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/users/*", "/api/v1/users/*/public").permitAll()
+                        // Rules follow the API Specification (Confluence, UT-10) section by section.
 
-                        // Student venture management (US-05): only UCE_STUDENT (403 for UCE_CLIENT).
+                        // 3.1 Identity & Profiles
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/me").hasAnyRole(STUDENT, CLIENT, ADMIN)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/users/me").hasAnyRole(STUDENT, CLIENT)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/*").permitAll()
+
+                        // 3.2 Ventures (student management first, so "/me" is not taken as a public venture id)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/ventures/me").hasRole(STUDENT)
                         .requestMatchers(HttpMethod.POST, "/api/v1/ventures").hasRole(STUDENT)
-                        .requestMatchers(HttpMethod.GET, "/api/v1/ventures/my", "/api/v1/ventures/me").hasRole(STUDENT)
                         .requestMatchers(HttpMethod.PUT, "/api/v1/ventures/*").hasRole(STUDENT)
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/ventures/*").hasRole(STUDENT)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ventures/*/images").hasRole(STUDENT)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/ventures/*").permitAll()
 
-                        // Administration.
+                        // 3.3 Catalog, search and filters (public)
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/catalog/home",
+                                "/api/v1/catalog/ventures",
+                                "/api/v1/search/suggest",
+                                "/api/v1/categories"
+                        ).permitAll()
+
+                        // 3.4 Comments and reviews: anyone can read them, only students and clients write comments
+                        .requestMatchers(HttpMethod.GET, "/api/v1/ventures/*/comments", "/api/v1/ventures/*/reviews").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ventures/*/comments").hasAnyRole(STUDENT, CLIENT)
+
+                        // 3.6 Dashboards
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboards/student").hasRole(STUDENT)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboards/admin").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboards/reports/export").hasAnyRole(STUDENT, ADMIN)
+
+                        // 3.7 Semantic search (public); AI assistant for students and clients
+                        .requestMatchers(HttpMethod.GET, "/api/v1/search/semantic").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ai/assistant/chat").hasAnyRole(STUDENT, CLIENT)
+
+                        // Administration (3.2, 3.6, 3.7)
                         .requestMatchers("/api/v1/admin/**").hasRole(ADMIN)
 
                         .anyRequest().authenticated()
