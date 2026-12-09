@@ -1,4 +1,4 @@
-name: CD
+﻿name: CD
 
 # UT-102: test -> QA, main -> production. Backend/landing on EC2; web-app built with VITE_API_URL and synced to S3.
 on:
@@ -128,7 +128,7 @@ jobs:
 
   deploy:
     name: Deploy to ${{ needs.context.outputs.env_name }}
-    needs: [context, build-push, deploy-s3]
+    needs: [context, build-push]
     runs-on: ubuntu-latest
     environment:
       name: ${{ needs.context.outputs.env_name }}
@@ -180,3 +180,4 @@ jobs:
           s3_code=$(curl -s -o /dev/null -w '%{http_code}' "http://${S3_BUCKET}.s3-website-us-east-1.amazonaws.com/" || true)
           echo "S3 endpoint -> $s3_code"
           [ "$s3_code" = "200" ] || { echo "Smoke test failed for S3 website endpoint"; exit 1; }
+
