@@ -107,7 +107,6 @@ public class UserController {
             summary = "Get a public profile",
             description = "Returns the public profile of a user or entrepreneur. Email and phone are never included."
     )
-    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Public profile found",
                     content = @Content(mediaType = "application/json",
