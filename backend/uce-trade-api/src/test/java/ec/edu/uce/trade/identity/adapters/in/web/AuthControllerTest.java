@@ -29,14 +29,31 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+import ec.edu.uce.trade.identity.adapters.out.keycloak.InMemorySessionRevocationAdapter;
+import ec.edu.uce.trade.identity.application.GetCurrentUserService;
+import ec.edu.uce.trade.identity.application.LogoutService;
+import ec.edu.uce.trade.identity.application.SyncUserService;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = AuthController.class)
 @Import({
         SecurityConfig.class,
+        KeycloakJwtAuthenticationConverter.class,
+        ProblemDetailAuthenticationEntryPoint.class,
+        RevokedTokenFilter.class,
         GlobalExceptionHandler.class,
         RegisterStudentService.class,
-        RegisterClientService.class
+        RegisterClientService.class,
+        SyncUserService.class,
+        GetCurrentUserService.class,
+        LogoutService.class,
+        InMemorySessionRevocationAdapter.class
 })
 @TestPropertySource(properties = "app.cors.allowed-origins=https://qa.ucetrade.edu.ec")
 class AuthControllerTest {
@@ -311,5 +328,77 @@ class AuthControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin));
         }
+    }
+
+    @Test
+    void protectedEndpointsWithoutTokenReturn401Rfc7807() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/sync"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        mockMvc.perform(post("/api/v1/auth/logout"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        
+    }
+
+    @Test
+    void syncEndpointExtractsRealmRoleAndReturnsSyncedProfile() throws Exception {
+        UUID userId = UUID.fromString("77777777-7777-7777-7777-777777777777");
+        Instant createdAt = Instant.parse("2026-12-08T11:00:00Z");
+
+        when(userRepositoryPort.findByKeycloakId("kc-student-jwt")).thenReturn(Optional.empty());
+        when(userRepositoryPort.findByEmail("estudiante@uce.edu.ec")).thenReturn(Optional.empty());
+        when(userRepositoryPort.save(any(User.class))).thenAnswer(invocation -> {
+            User u = invocation.getArgument(0);
+            return new User(
+                    userId,
+                    u.keycloakId(),
+                    u.fullName(),
+                    u.email(),
+                    u.faculty(),
+                    u.accountType(),
+                    u.role(),
+                    createdAt
+            );
+        });
+
+        mockMvc.perform(post("/api/v1/auth/sync")
+                        .with(jwt()
+                                .jwt(builder -> builder
+                                        .subject("kc-student-jwt")
+                                        .claim("email", "estudiante@uce.edu.ec")
+                                        .claim("name", "Estudiante UCE")
+                                        .claim("faculty", "FICA")
+                                        .claim("realm_access", Map.of("roles", List.of("UCE_STUDENT"))))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keycloakId").value("kc-student-jwt"))
+                .andExpect(jsonPath("$.role").value(UserRole.UCE_STUDENT.name()))
+                .andExpect(jsonPath("$.accountType").value(AccountType.STUDENT.name()));
+    }
+
+    @Test
+    void logoutRevokesTokenAndSubsequentRequestWithSameTokenReturns401() throws Exception {
+        var jwtPostProcessor = jwt()
+                .jwt(builder -> builder
+                        .jti("jti-session-1")
+                        .subject("kc-client-jwt")
+                        .claim("sid", "sid-session-1")
+                        .claim("email", "cliente@gmail.com")
+                        .claim("name", "Cliente Demo")
+                        .claim("realm_access", Map.of("roles", List.of("UCE_CLIENT"))));
+
+        mockMvc.perform(post("/api/v1/auth/logout").with(jwtPostProcessor))
+                .andExpect(status().isNoContent());
+
+        verify(identityProviderPort).logout("kc-client-jwt", "sid-session-1", null);
+
+        mockMvc.perform(post("/api/v1/auth/sync").with(jwtPostProcessor))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 }

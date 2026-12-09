@@ -3,6 +3,7 @@ package ec.edu.uce.trade.identity.adapters.out.persistence;
 import ec.edu.uce.trade.identity.application.UserRepositoryPort;
 import ec.edu.uce.trade.identity.domain.DuplicateEmailException;
 import ec.edu.uce.trade.identity.domain.User;
+import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,27 @@ public class UserPersistenceAdapter implements UserRepositoryPort {
             return false;
         }
         return springDataUserRepository.existsByEmailIgnoreCase(normalizedEmail);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<User> findByKeycloakId(String keycloakId) {
+        if (keycloakId == null || keycloakId.isBlank()) {
+            return Optional.empty();
+        }
+        return springDataUserRepository.findByKeycloakId(keycloakId.trim())
+                .map(UserJpaEntity::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<User> findByEmail(String email) {
+        String normalizedEmail = User.normalizeEmail(email);
+        if (normalizedEmail == null || normalizedEmail.isBlank()) {
+            return Optional.empty();
+        }
+        return springDataUserRepository.findByEmailIgnoreCase(normalizedEmail)
+                .map(UserJpaEntity::toDomain);
     }
 
     @Override
