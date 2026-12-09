@@ -1,0 +1,17 @@
+# US-04 — Technical plan
+
+## Design
+
+1. Extend the `identity` module with profile domain attributes (`bio`, `phone`, `avatarUrl`, `updatedAt`) and invariants (`User.updateProfile(...)`, requiring non-blank `fullName`, non-blank `faculty` for `AccountType.STUDENT`, phone format/length limits, bio length limits, and `http`/`https`-only `avatarUrl` validation). Keep business rules in `domain/` and use cases (`GetCurrentUserUseCase`, `GetPublicProfileUseCase`, `UpdateProfileUseCase`) in `application/`.
+2. Add `UserController` under `identity/adapters/in/web/` exposing `GET /api/v1/users/me`, `PUT /api/v1/users/me`, and `GET /api/v1/users/{userId}` with distinct response DTOs: `UserProfileResponse` for `/me` and `PublicUserProfileResponse` for `/{userId}` (omitting `phone`, personal `email`, and `keycloakId`). Update `SecurityConfig` to permit `GET /api/v1/users/{userId}` publicly while protecting `/api/v1/users/me` with Bearer JWT authentication.
+3. Derive caller identity strictly from the verified JWT `sub` (`keycloakId`)—never from client-supplied IDs or roles—and ignore/disallow any attempt to mutate `role`, `accountType`, `email`, or `keycloakId` via `PUT /api/v1/users/me`. Return RFC 7807 `application/problem+json` for `400` and `404` responses.
+4. Add the new columns (`bio`, `phone`, `avatar_url`, `updated_at`) to `UserJpaEntity` (`users` table) using a backward-compatible, version-controlled database migration rather than relying on production `ddl-auto: update`. Store only object-storage URLs in `avatar_url`, never binary image payloads.
+5. Build profile viewing and editing in `frontend/web-app/shell` following MVVM (`pages/ProfilePage.tsx`, `components/organisms/ProfileForm.tsx` & `PublicProfileCard.tsx`, `hooks/useProfile.ts`, `api/userApi.ts`, `model/userProfile.ts` with Zod schema). Use TanStack Query for fetching/updating `/api/v1/users/me` and `/api/v1/users/{userId}`, and update `useSessionStore` only for shared shell identity display (`fullName`).
+6. Add unit tests (`UserTest`, profile use-case tests), `MockMvc` web/security tests (`UserControllerTest` covering `200`, `400`, `401`, `404`, and public-vs-private DTO field filtering), and React component/hook tests. Keep Postman `Get Current User`, `Get User by ID`, and `Update Current User` assertions aligned.
+
+## ODD
+
+- **Structured events:** `identity.profile.viewed`, `identity.profile.public_viewed`, `identity.profile.updated`, `identity.profile.update.rejected`, and `identity.profile.not_found`. Include timestamp, correlation ID, actor role (or `anonymous` for public reads), operation, outcome, duration, and bounded failure category (`validation`, `not_found`, `unauthorized`, `persistence_error`). Never log `email`, `phone`, `bio`, `fullName`, or JWTs.
+- **Health:** Verify `GET /actuator/health` responds `200`/`{"status":"UP"}`. PostgreSQL connectivity is a required readiness dependency for profile reads and updates; keep public health responses sanitized.
+- **Metrics:** Bounded-cardinality Micrometer metrics: `identity.profile.requests` and `identity.profile.failures` counters tagged only by `operation` (`get_me`, `get_public`, `update_me`) and bounded `reason`; `identity.profile.duration` timer. Never use `userId`, `email`, or `keycloakId` as metric labels.
+- **Verification:** Assert that authenticated profile reads/updates, public profile lookups, `401`/`400`/`404` responses, and PII-filtering guarantees emit the expected events and metrics without leaking user personal data or tokens.
