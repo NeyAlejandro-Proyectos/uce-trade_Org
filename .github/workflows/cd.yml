@@ -1,6 +1,6 @@
 name: CD
 
-# UT-84: test -> QA, main -> production, with separate Docker Hub images per environment (NFR-17, NFR-32).
+# UT-102: test -> QA, main -> production. Backend/landing on EC2; web-app built with VITE_API_URL and synced to S3.
 on:
   push:
     branches: [test, main]
@@ -21,6 +21,7 @@ jobs:
       env_name: ${{ steps.ctx.outputs.env_name }}
       env_short: ${{ steps.ctx.outputs.env_short }}
       tag: ${{ steps.ctx.outputs.tag }}
+      s3_bucket: ${{ steps.ctx.outputs.s3_bucket }}
     steps:
       - id: ctx
         env:
@@ -31,17 +32,18 @@ jobs:
             echo "env_name=production" >> "$GITHUB_OUTPUT"
             echo "env_short=prod" >> "$GITHUB_OUTPUT"
             echo "tag=prod-${SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "s3_bucket=uce-trade-frontend-prod-7717" >> "$GITHUB_OUTPUT"
           else
             echo "env_name=qa" >> "$GITHUB_OUTPUT"
             echo "env_short=qa" >> "$GITHUB_OUTPUT"
             echo "tag=qa-${SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "s3_bucket=uce-trade-frontend-qa-7717" >> "$GITHUB_OUTPUT"
           fi
 
   build-push:
     name: Build & push ${{ matrix.image }}
     needs: context
     runs-on: ubuntu-latest
-    # Reads the per-environment variables (API_BASE_URL, ...) so each image is built for its own environment.
     environment: ${{ needs.context.outputs.env_name }}
     strategy:
       fail-fast: true
@@ -51,41 +53,84 @@ jobs:
             context: backend/uce-trade-api
           - image: uce-trade-gateway
             context: backend/api-gateway
-          - image: uce-trade-webapp
-            context: .
-            file: frontend/web-app/Dockerfile
           - image: uce-trade-landing
             context: frontend/landing
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: docker/setup-buildx-action@v3
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ vars.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}
+          tags: |
+            type=raw,value=${{ needs.context.outputs.tag }}
+            type=raw,value=${{ needs.context.outputs.env_short }}-latest
 
-      - uses: docker/login-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push
+      - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file || format('{0}/Dockerfile', matrix.context) }}
           push: true
+          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ steps.meta.outputs.tags }}
           build-args: |
             APP_ENV=${{ needs.context.outputs.env_short }}
             API_BASE_URL=${{ vars.API_BASE_URL }}
-          tags: |
-            ${{ vars.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}:${{ needs.context.outputs.tag }}
-            ${{ vars.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}:${{ needs.context.outputs.env_short }}-latest
           cache-from: type=gha,scope=${{ matrix.image }}-${{ needs.context.outputs.env_short }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ needs.context.outputs.env_short }}
+  # Note: AWS Academy lab credentials (including AWS_SESSION_TOKEN) expire periodically; refresh them in qa/production environments per lab session.
+
+  deploy-s3:
+    name: Build and sync frontend to S3 (${{ needs.context.outputs.env_name }})
+    needs: context
+    runs-on: ubuntu-latest
+    environment: ${{ needs.context.outputs.env_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Install dependencies and build shell for S3
+        env:
+          VITE_API_URL: ${{ vars.BASE_URL }}
+          VITE_APP_ENV: ${{ needs.context.outputs.env_short }}
+        run: |
+          npm ci
+          npm run build -w @uce-trade/shell
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Sync frontend build artifacts to S3
+        run: |
+          aws s3 sync frontend/web-app/shell/dist "s3://${{ needs.context.outputs.s3_bucket }}" --delete
 
   deploy:
     name: Deploy to ${{ needs.context.outputs.env_name }}
     needs: [context, build-push]
     runs-on: ubuntu-latest
-    # Configure "Required reviewers" on the production environment to keep the Thursday 6 PM approval rule.
     environment:
       name: ${{ needs.context.outputs.env_name }}
       url: ${{ vars.BASE_URL }}
@@ -119,18 +164,21 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ needs.context.outputs.env_name }}
     steps:
-      # The same endpoints must answer in QA and in production (UT-84 acceptance criteria).
-      - name: Check the same endpoints
+      - name: Check backend health and S3 frontend endpoints
         env:
           BASE_URL: ${{ vars.BASE_URL }}
+          S3_BUCKET: ${{ needs.context.outputs.s3_bucket }}
         run: |
-          for path in /actuator/health /; do
-            ok=0
-            for attempt in 1 2 3 4 5 6; do
-              code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL$path" || true)
-              echo "$path -> $code (attempt $attempt)"
-              if [ "$code" = "200" ]; then ok=1; break; fi
-              sleep 10
-            done
-            [ "$ok" = "1" ] || { echo "Smoke test failed for $path"; exit 1; }
+          ok=0
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/actuator/health" || true)
+            echo "/actuator/health -> $code (attempt $attempt)"
+            if [ "$code" = "200" ]; then ok=1; break; fi
+            sleep 10
           done
+          [ "$ok" = "1" ] || { echo "Smoke test failed for /actuator/health"; exit 1; }
+
+          s3_code=$(curl -s -o /dev/null -w '%{http_code}' "http://${S3_BUCKET}.s3-website-us-east-1.amazonaws.com/" || true)
+          echo "S3 endpoint -> $s3_code"
+          [ "$s3_code" = "200" ] || { echo "Smoke test failed for S3 website endpoint"; exit 1; }
+

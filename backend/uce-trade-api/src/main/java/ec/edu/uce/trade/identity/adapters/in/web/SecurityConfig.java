@@ -1,6 +1,10 @@
 package ec.edu.uce.trade.identity.adapters.in.web;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -21,6 +25,19 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private static final List<String> DEFAULT_ALLOWED_ORIGINS = List.of(
+            "http://localhost:5173",
+            "http://tauri.localhost",
+            "https://tauri.localhost",
+            "tauri://localhost",
+            "https://localhost",
+            "http://localhost",
+            "http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com",
+            "http://uce-trade-frontend-prod-7717.s3-website-us-east-1.amazonaws.com"
+    );
+
+    @Value("${app.cors.allowed-origins:}")
+    private List<String> extraAllowedOrigins = List.of();
     private final KeycloakJwtAuthenticationConverter jwtAuthenticationConverter;
     private final ProblemDetailAuthenticationEntryPoint authenticationEntryPoint;
     private final RevokedTokenFilter revokedTokenFilter;
@@ -59,18 +76,19 @@ public class SecurityConfig {
                 .build();
     }
 
-    // Allows the desktop (Tauri) and Android (Capacitor) apps to call the API from their own origins
+    // Allows desktop (Tauri), Android (Capacitor), S3 static web frontends, and env-configured origins to call the API
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
+        Set<String> allowedOrigins = new LinkedHashSet<>(DEFAULT_ALLOWED_ORIGINS);
+        if (extraAllowedOrigins != null) {
+            extraAllowedOrigins.stream()
+                    .map(String::trim)
+                    .filter(origin -> !origin.isEmpty())
+                    .forEach(allowedOrigins::add);
+        }
+
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of(
-                "http://localhost:5173",
-                "http://tauri.localhost",
-                "https://tauri.localhost",
-                "tauri://localhost",
-                "https://localhost",
-                "http://localhost"
-        ));
+        config.setAllowedOrigins(new ArrayList<>(allowedOrigins));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

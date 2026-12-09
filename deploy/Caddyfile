@@ -22,9 +22,6 @@
 			flush_interval -1
 		}
 	}
-	handle {
-		reverse_proxy webapp:80
-	}
 }
 
 landing.{$DOMAIN} {
