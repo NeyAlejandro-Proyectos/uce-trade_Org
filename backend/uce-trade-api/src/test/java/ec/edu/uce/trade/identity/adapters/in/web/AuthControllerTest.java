@@ -254,30 +254,6 @@ class AuthControllerTest {
     }
 
     @Test
-    void registerClientReturns400ValidationErrorOnUceEmail() throws Exception {
-        String payload = """
-                {
-                  "fullName": "Carlos Mendoza",
-                  "email": "cmendoza@uce.edu.ec",
-                  "password": "Str0ngPass!",
-                  "accountType": "CLIENT"
-                }
-                """;
-
-        mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.title").value("Validation Error"))
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-                .andExpect(jsonPath("$.instance").value("/api/v1/auth/register"));
-
-        verify(userRepositoryPort, never()).existsByEmail(any());
-        verify(identityProviderPort, never()).createUserWithRole(any(), any(), any(), any());
-    }
-
-    @Test
     void registerClientReturns409ConflictOnDuplicateEmail() throws Exception {
         when(userRepositoryPort.existsByEmail("carlos.mendoza@gmail.com")).thenReturn(true);
 

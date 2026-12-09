@@ -16,6 +16,12 @@
 	handle /auth/* {
 		reverse_proxy keycloak:8080
 	}
+	redir /n8n /n8n/ 308
+	handle /n8n/* {
+		reverse_proxy n8n:5678 {
+			flush_interval -1
+		}
+	}
 	handle {
 		reverse_proxy webapp:80
 	}
