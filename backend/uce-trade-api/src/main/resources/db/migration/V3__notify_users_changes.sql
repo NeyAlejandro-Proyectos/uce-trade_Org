@@ -8,7 +8,7 @@
 -- {
 --   "operation": "INSERT" | "UPDATE" | "SOFT_DELETE" | "RESTORE" | "DELETE",
 --   "userId": "<uuid>",
---   "changedBy": "<Keycloak subject of the caller, or system>",
+--   "changedBy": "<email of the caller, or system>",
 --   "changedAt": "<ISO-8601 timestamp>",
 --   "changedColumns": ["full_name", "phone", ...],
 --   "oldRow": { ... } | null,
