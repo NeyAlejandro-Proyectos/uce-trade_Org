@@ -20,10 +20,22 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+/**
+ * Keycloak resource server (UT-91 / UT-109, API Specification section 2).
+ *
+ * <p>Every request except the public ones needs a valid Keycloak access token. Realm roles are
+ * mapped by {@link KeycloakJwtAuthenticationConverter}. Errors use RFC 7807: 401 UNAUTHORIZED
+ * ({@link ProblemDetailAuthenticationEntryPoint}) and 403 FORBIDDEN
+ * ({@link ProblemDetailAccessDeniedHandler}).
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    static final String STUDENT = "UCE_STUDENT";
+    static final String CLIENT = "UCE_CLIENT";
+    static final String ADMIN = "UCE_ADMIN";
 
     private static final List<String> DEFAULT_ALLOWED_ORIGINS = List.of(
             "http://localhost:5173",
@@ -40,15 +52,18 @@ public class SecurityConfig {
     private List<String> extraAllowedOrigins = List.of();
     private final KeycloakJwtAuthenticationConverter jwtAuthenticationConverter;
     private final ProblemDetailAuthenticationEntryPoint authenticationEntryPoint;
+    private final ProblemDetailAccessDeniedHandler accessDeniedHandler;
     private final RevokedTokenFilter revokedTokenFilter;
 
     public SecurityConfig(
             KeycloakJwtAuthenticationConverter jwtAuthenticationConverter,
             ProblemDetailAuthenticationEntryPoint authenticationEntryPoint,
+            ProblemDetailAccessDeniedHandler accessDeniedHandler,
             RevokedTokenFilter revokedTokenFilter
     ) {
         this.jwtAuthenticationConverter = jwtAuthenticationConverter;
         this.authenticationEntryPoint = authenticationEntryPoint;
+        this.accessDeniedHandler = accessDeniedHandler;
         this.revokedTokenFilter = revokedTokenFilter;
     }
 
@@ -60,16 +75,58 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler)
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
+
+                        // Rules follow the API Specification (Confluence, UT-10) section by section.
+
+                        // 3.1 Identity & Profiles
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/me").hasAnyRole(STUDENT, CLIENT, ADMIN)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/users/me").hasAnyRole(STUDENT, CLIENT)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/*").permitAll()
+
+                        // 3.2 Ventures (student management first, so "/me" is not taken as a public venture id)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/ventures/me").hasRole(STUDENT)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ventures").hasRole(STUDENT)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/ventures/*").hasRole(STUDENT)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/ventures/*").hasRole(STUDENT)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ventures/*/images").hasRole(STUDENT)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/ventures/*").permitAll()
+
+                        // 3.3 Catalog, search and filters (public)
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/catalog/home",
+                                "/api/v1/catalog/ventures",
+                                "/api/v1/search/suggest",
+                                "/api/v1/categories"
+                        ).permitAll()
+
+                        // 3.4 Comments and reviews: anyone can read them, only students and clients write comments
+                        .requestMatchers(HttpMethod.GET, "/api/v1/ventures/*/comments", "/api/v1/ventures/*/reviews").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ventures/*/comments").hasAnyRole(STUDENT, CLIENT)
+
+                        // 3.6 Dashboards
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboards/student").hasRole(STUDENT)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboards/admin").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboards/reports/export").hasAnyRole(STUDENT, ADMIN)
+
+                        // 3.7 Semantic search (public); AI assistant for students and clients
+                        .requestMatchers(HttpMethod.GET, "/api/v1/search/semantic").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ai/assistant/chat").hasAnyRole(STUDENT, CLIENT)
+
+                        // Administration (3.2, 3.6, 3.7)
+                        .requestMatchers("/api/v1/admin/**").hasRole(ADMIN)
+
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler)
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                 )
                 .addFilterAfter(revokedTokenFilter, BearerTokenAuthenticationFilter.class)

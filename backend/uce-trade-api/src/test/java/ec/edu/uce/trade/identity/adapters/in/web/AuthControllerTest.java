@@ -46,6 +46,7 @@ import org.springframework.test.web.servlet.MockMvc;
         SecurityConfig.class,
         KeycloakJwtAuthenticationConverter.class,
         ProblemDetailAuthenticationEntryPoint.class,
+        ProblemDetailAccessDeniedHandler.class,
         RevokedTokenFilter.class,
         GlobalExceptionHandler.class,
         RegisterStudentService.class,
