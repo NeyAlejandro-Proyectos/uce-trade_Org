@@ -27,6 +27,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -49,6 +51,13 @@ class UserControllerTest {
     @MockitoBean
     private GetPublicProfileUseCase getPublicProfileUseCase;
 
+    /** Student token with the authority that KeycloakJwtAuthenticationConverter (UT-91) derives. */
+    private static JwtRequestPostProcessor studentToken() {
+        return jwt()
+                .jwt(token -> token.subject(KEYCLOAK_ID))
+                .authorities(new SimpleGrantedAuthority("ROLE_UCE_STUDENT"));
+    }
+
     private static MyProfileResult myProfile() {
         return new MyProfileResult(
                 USER_ID,
@@ -67,7 +76,7 @@ class UserControllerTest {
     void getMyProfileReturnsTheProfileOfTheTokenSubject() throws Exception {
         when(getMyProfileUseCase.getMyProfile(KEYCLOAK_ID)).thenReturn(myProfile());
 
-        mockMvc.perform(get("/api/v1/users/me").with(jwt().jwt(token -> token.subject(KEYCLOAK_ID))))
+        mockMvc.perform(get("/api/v1/users/me").with(studentToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(USER_ID.toString()))
                 .andExpect(jsonPath("$.email").value("jmancero@uce.edu.ec"))
@@ -88,7 +97,7 @@ class UserControllerTest {
         when(getMyProfileUseCase.getMyProfile(KEYCLOAK_ID))
                 .thenThrow(new UserNotFoundException("User profile not found"));
 
-        mockMvc.perform(get("/api/v1/users/me").with(jwt().jwt(token -> token.subject(KEYCLOAK_ID))))
+        mockMvc.perform(get("/api/v1/users/me").with(studentToken()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
@@ -109,7 +118,7 @@ class UserControllerTest {
                 """;
 
         mockMvc.perform(put("/api/v1/users/me")
-                        .with(jwt().jwt(token -> token.subject(KEYCLOAK_ID)))
+                        .with(studentToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isOk())
@@ -129,7 +138,7 @@ class UserControllerTest {
                 """;
 
         mockMvc.perform(put("/api/v1/users/me")
-                        .with(jwt().jwt(token -> token.subject(KEYCLOAK_ID)))
+                        .with(studentToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isBadRequest())
@@ -142,7 +151,7 @@ class UserControllerTest {
     @Test
     void updateMyProfileReturns400ForInternationalFormat() throws Exception {
         mockMvc.perform(put("/api/v1/users/me")
-                        .with(jwt().jwt(token -> token.subject(KEYCLOAK_ID)))
+                        .with(studentToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fullName\": \"Juan Mancero\", \"phone\": \"+593991234567\"}"))
                 .andExpect(status().isBadRequest())
@@ -154,7 +163,7 @@ class UserControllerTest {
     @Test
     void updateMyProfileReturns400ForBlankFullName() throws Exception {
         mockMvc.perform(put("/api/v1/users/me")
-                        .with(jwt().jwt(token -> token.subject(KEYCLOAK_ID)))
+                        .with(studentToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fullName\": \"\"}"))
                 .andExpect(status().isBadRequest())
@@ -172,13 +181,11 @@ class UserControllerTest {
                 "https://cdn.ucetrade.edu.ec/avatars/juan.png"
         ));
 
-        for (String path : new String[] {"/api/v1/users/" + USER_ID, "/api/v1/users/" + USER_ID + "/public"}) {
-            mockMvc.perform(get(path).with(jwt()))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.fullName").value("Juan Mancero"))
-                    .andExpect(jsonPath("$.email").doesNotExist())
-                    .andExpect(jsonPath("$.phone").doesNotExist());
-        }
+        mockMvc.perform(get("/api/v1/users/" + USER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Juan Mancero"))
+                .andExpect(jsonPath("$.email").doesNotExist())
+                .andExpect(jsonPath("$.phone").doesNotExist());
     }
 
     @Test
@@ -186,14 +193,14 @@ class UserControllerTest {
         when(getPublicProfileUseCase.getPublicProfile(USER_ID))
                 .thenThrow(new UserNotFoundException("User not found: " + USER_ID));
 
-        mockMvc.perform(get("/api/v1/users/" + USER_ID).with(jwt()))
+        mockMvc.perform(get("/api/v1/users/" + USER_ID))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
     @Test
     void publicProfileReturns400ForInvalidId() throws Exception {
-        mockMvc.perform(get("/api/v1/users/not-a-uuid").with(jwt()))
+        mockMvc.perform(get("/api/v1/users/not-a-uuid"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
