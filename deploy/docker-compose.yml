@@ -7,7 +7,31 @@ services:
     env_file: .env
     environment:
       SERVER_PORT: 8080
-    mem_limit: 1g
+      JAVA_TOOL_OPTIONS: "-Xms192m -Xmx384m"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    depends_on: [postgres, mongo, redis, rabbitmq, keycloak]
+    networks: [internal]
+
+  api-2:
+    image: ${DOCKERHUB_NAMESPACE}/uce-trade-api:${IMAGE_TAG}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SERVER_PORT: 8080
+      JAVA_TOOL_OPTIONS: "-Xms192m -Xmx384m"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
     depends_on: [postgres, mongo, redis, rabbitmq, keycloak]
     networks: [internal]
 
@@ -17,8 +41,9 @@ services:
     env_file: .env
     environment:
       UPSTREAM_API_HOST: api
+      UPSTREAM_API_HOST_2: api-2
     mem_limit: 256m
-    depends_on: [api]
+    depends_on: [api, api-2]
     networks: [internal]
 
   landing:

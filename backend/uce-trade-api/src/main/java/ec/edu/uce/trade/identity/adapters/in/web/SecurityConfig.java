@@ -76,7 +76,7 @@ public class SecurityConfig {
                 .build();
     }
 
-    // Allows desktop (Tauri), Android (Capacitor), S3 static web frontends, and env-configured origins to call the API
+    // Allows local, desktop (Tauri), Android (Capacitor), S3 static web frontends, and env-configured origins to call the API
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         Set<String> allowedOrigins = new LinkedHashSet<>(DEFAULT_ALLOWED_ORIGINS);
@@ -89,8 +89,9 @@ public class SecurityConfig {
 
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(new ArrayList<>(allowedOrigins));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
+        config.setExposedHeaders(List.of("X-Upstream-Addr"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
