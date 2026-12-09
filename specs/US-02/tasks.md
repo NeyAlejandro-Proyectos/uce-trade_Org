@@ -1,12 +1,12 @@
 # US-02 — Implementation tasks
 
-- [ ] Compare the `ventures` module scaffold with all venture requests in `postman/UCE Trade API.postman_collection.json`; document any route/DTO gaps before coding.
-- [ ] Define venture fields, lifecycle/moderation states, ownership rules, and validation in the domain/application layer.
-- [ ] Implement/complete `GET /api/v1/ventures/me`, create, read, update, delete, and image upload adapters with explicit status/error contracts.
-- [ ] Enforce authenticated `UCE_STUDENT` access and owner checks server-side; cover admin behavior separately from seller mutation.
-- [ ] Persist listing data and image references with an explicit, versioned schema migration; avoid production schema mutation by Hibernate.
-- [ ] Build seller create/list/edit/delete UI in `mf-seller`; add empty, loading, validation, upload progress, and failure states.
-- [ ] Integrate image compression and server-side validation; never persist binary data in listing rows or leak storage credentials/URLs.
-- [ ] Add unit tests for required fields and lifecycle rules, integration tests for ownership/authorization and persistence, and UI tests for seller journeys.
-- [ ] Add structured events and bounded-cardinality operation/upload metrics; verify required health checks and sanitized output.
-- [ ] Update Postman and API documentation from the implemented contract; run backend `mvn test`, relevant root frontend tasks, and applicable Compose validation.
+- [ ] Reconcile `CLIENT` registration rules across `User.createClient`, `RegisterRequest`, `clientSignUpSchema`, `AuthController` OpenAPI docs, and `postman/UCE Trade API.postman_collection.json` (reject `@uce.edu.ec` emails for `CLIENT`, enforce password complexity, keep `faculty` optional).
+- [ ] Verify `POST /api/v1/auth/register` with `accountType: "CLIENT"` returns `201 Created` (`AccountType.CLIENT`, `UserRole.UCE_CLIENT`), RFC 7807 `400` `VALIDATION_ERROR`, and `409` `CONFLICT`.
+- [ ] Verify `ClientSignUpForm`, `useClientSignUp`, `authApi.registerClient`, `clientSignUpSchema`, and `AccountTypeSelector` handle loading, success, field-level `400` errors, `409` duplicate email, server errors, and navigation to `StudentSignUpForm` / `LoginPage`.
+- [ ] Verify Keycloak `UCE_CLIENT` role assignment and rollback (`deleteUser`) on role-assignment or PostgreSQL persistence failure.
+- [ ] Update `UserTest`, `RegisterClientServiceTest`, and `AuthControllerTest` to cover `@uce.edu.ec` rejection for `CLIENT`, password policy, optional `faculty`, duplicate email, and rollback.
+- [ ] Add frontend unit/component tests for `ClientSignUpForm` and `useClientSignUp` and keep `ClientSignUpForm.stories.tsx` aligned.
+- [ ] Add structured registration events (`accountType=CLIENT`) and bounded-cardinality Micrometer metrics (`account_type=client`, bounded `reason`) without logging PII or passwords.
+- [ ] Verify `GET /actuator/health` (`200`/`UP`) and readiness checks for PostgreSQL and Keycloak without exposing secrets.
+- [ ] Update Postman client-registration example/assertions if request or validation messages change.
+- [ ] Run `cd backend/uce-trade-api && mvn test`; run `npm run build`, `npm run lint`, and `npm run test` from the repository root.

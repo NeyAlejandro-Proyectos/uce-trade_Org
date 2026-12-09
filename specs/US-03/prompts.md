@@ -1,8 +1,10 @@
 # US-03 — AI prompts and traceability
 
+Use these prompts only with the repository code and current story contract; review generated changes for security and architectural fit.
+
 | Prompt | Requirement / acceptance mapping |
 |---|---|
-| **Specification:** “Inspect the catalog/search module scaffolds, Postman requests, marketplace microfrontend, and available datastore/search configuration. Define browse, public detail, suggestions, pagination, empty/error states, and publication visibility. Do not assume undocumented query parameters or claim missing controllers exist.” | US03-R1–R5; US03-AC1–AC7 |
-| **Implementation:** “Implement catalog reads and text suggestions in the existing query modules; filter unpublished/private data server-side, bound input and pagination, and preserve the confirmed Postman contract. Build matching marketplace views using MVVM, TanStack Query for server state, and Zustand only for shared UI state.” | US03-R1–R3, US03-R5; US03-AC1–AC5 |
-| **Testing:** “Add API and UI tests for published results, public details, search suggestions, no matches, invalid/large query parameters, service errors, and non-disclosure of unpublished/private fields. Do not assert data absent from the source fixtures.” | US03-R1–R3, US03-R5; US03-AC1–AC5 |
-| **Performance/ODD:** “Create a repeatable load test for `GET /api/v1/search/suggest` and report dataset, concurrency, cache state, p95/p99, errors, and whether p95 is under 200 ms. Verify safe structured logs, bounded-cardinality metrics, and dependency/readiness health.” | US03-R4–R5; US03-AC5–AC7 |
+| **Specification:** “Inspect `SecurityConfig`, `pom.xml`, `infra/keycloak/realm-export.json`, `LoginPage`/`LoginForm`/`UserMenu`, `useLogin`/`useLogout`/`useSessionStore`, `authApi.ts`, and Postman (`Keycloak - Get Token`, `Sync User`). Specify Keycloak OAuth2/JWT login, session management, and user sync, clearly marking mocked vs pending backend parts.” | US03-R1–R5; US03-AC1–AC6 |
+| **Implementation:** “Configure `uce-trade-api` as an OAuth2 Resource Server validating Keycloak realm `uce-trade` JWTs and realm roles, and implement `POST /api/v1/auth/sync` in `identity`. Connect `shell/src/api/authApi.ts` to the real auth flow while keeping `useLogin`, `useLogout`, and `useSessionStore` clean and secret-free.” | US03-R1–R5; US03-AC1–AC6 |
+| **Testing:** “Add `MockMvc` security tests for valid JWTs, `401` invalid/expired/missing tokens, `403` role denials, and `/api/v1/auth/sync` create/update behavior, plus React tests for `LoginForm`, `useLogin`, `useLogout`, `UserMenu`, and `useSessionStore`.” | US03-R1–R5; US03-AC1–AC7 |
+| **ODD review:** “Review login, JWT validation, and `/api/v1/auth/sync` instrumentation for structured event names, bounded failure labels, Keycloak/JWKS readiness, `/actuator/health`, and zero exposure of passwords, JWTs, or `Authorization` headers in logs or errors.” | US03-R2, US03-R5; US03-AC2–AC7 |

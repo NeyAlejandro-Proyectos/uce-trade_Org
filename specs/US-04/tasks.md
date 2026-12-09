@@ -1,12 +1,12 @@
 # US-04 — Implementation tasks
 
-- [ ] Confirm comment/review product rules: allowed rating range, required/optional text, text limits, duplicate policy, eligibility/purchase rule, moderation workflow, and response visibility.
-- [ ] Reconcile the `interactions` module with existing Postman comment/review routes; define and approve a review-create endpoint before coding.
-- [ ] Implement comment and review use cases, validation, persistence adapters, and public response DTOs within the hexagonal module boundaries.
-- [ ] Enforce role, identity, eligibility, and author ownership on the backend; do not trust author identity supplied by the UI.
-- [ ] Add an ordered schema migration for feedback data and document any moderation/publishing state transition.
-- [ ] Build the venture-detail feedback UI in `mf-marketplace` with loading, empty, submitted, validation, unauthorized, and service-error states.
-- [ ] Safely render user text; test markup/script-like payloads and ensure public DTOs omit private profile fields.
-- [ ] Add domain/use-case, API integration/authorization, persistence, and UI tests for valid, invalid, duplicate/ineligible, and cross-user cases.
-- [ ] Add audit events, request/failure/latency metrics, and sanitized datastore/readiness health reporting.
-- [ ] Update OpenAPI/Postman collection and run backend Maven tests, relevant frontend tasks, and applicable migration/Compose checks.
+- [ ] Compare `User`, `UserJpaEntity`, and `AuthController` against the Postman `Get Current User`, `Get User by ID`, and `Update Current User` contracts (`GET /api/v1/users/me`, `PUT /api/v1/users/me`, `GET /api/v1/users/{userId}`).
+- [ ] Extend `User` domain model and `UserJpaEntity` with `bio`, `phone`, `avatarUrl`, and `updatedAt`, backed by a versioned database migration for `users`.
+- [ ] Implement `GetCurrentUserUseCase`, `GetPublicProfileUseCase`, and `UpdateProfileUseCase` in `identity/application/`, enforcing validation rules and immutable identity/role fields.
+- [ ] Create `UserController` in `identity/adapters/in/web/` with distinct `UserProfileResponse` (`/me`) and `PublicUserProfileResponse` (`/{userId}`) DTOs so private PII (`phone`, `email`, `keycloakId`) is not leaked publicly.
+- [ ] Update `SecurityConfig` to permit `GET /api/v1/users/{userId}` publicly and require valid Bearer JWT authentication for `GET`/`PUT /api/v1/users/me`.
+- [ ] Build profile viewing and editing screens/components in `frontend/web-app/shell` using MVVM, Atomic Design, TanStack Query, React Hook Form + Zod, and explicit loading, validation, error, and success states.
+- [ ] Keep `UserMenu` / `HomePage` synchronized with updated `SessionUser.fullName` in `useSessionStore` after successful profile updates.
+- [ ] Add backend unit, `MockMvc` security/validation, and persistence tests (`UserTest`, `UserControllerTest`, `UserPersistenceAdapterTest`) covering `200`, `400`, `401`, `404`, and immutable-field protection.
+- [ ] Add frontend unit/component tests for the profile hooks and components; add structured profile events and bounded-cardinality Micrometer metrics without logging PII.
+- [ ] Verify `GET /actuator/health` (`200`/`UP`), update OpenAPI docs and Postman assertions, and run `cd backend/uce-trade-api && mvn test` plus root `npm run build`, `npm run lint`, and `npm run test`.
