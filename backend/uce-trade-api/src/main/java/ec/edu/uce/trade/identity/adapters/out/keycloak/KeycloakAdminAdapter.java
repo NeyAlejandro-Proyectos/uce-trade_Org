@@ -6,6 +6,7 @@ import ec.edu.uce.trade.identity.domain.DuplicateEmailException;
 import ec.edu.uce.trade.identity.domain.UserRole;
 import java.net.URI;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -18,14 +19,29 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 @Component
-@EnableConfigurationProperties(KeycloakProperties.class)
+@EnableConfigurationProperties({KeycloakProperties.class, KeycloakOidcProperties.class})
 public class KeycloakAdminAdapter implements IdentityProviderPort {
+
+    private static final String DEFAULT_OIDC_CLIENT_ID = "uce-trade-web";
 
     private final RestClient restClient;
     private final KeycloakProperties properties;
+    private final KeycloakOidcProperties oidcProperties;
 
     public KeycloakAdminAdapter(RestClient.Builder restClientBuilder, KeycloakProperties properties) {
+        this(restClientBuilder, properties, new KeycloakOidcProperties(DEFAULT_OIDC_CLIENT_ID, ""));
+    }
+
+    @Autowired
+    public KeycloakAdminAdapter(
+            RestClient.Builder restClientBuilder,
+            KeycloakProperties properties,
+            KeycloakOidcProperties oidcProperties
+    ) {
         this.properties = properties;
+        this.oidcProperties = oidcProperties != null
+                ? oidcProperties
+                : new KeycloakOidcProperties(DEFAULT_OIDC_CLIENT_ID, "");
         this.restClient = restClientBuilder
                 .baseUrl(normalizeBaseUrl(properties.serverUrl()))
                 .build();
@@ -57,6 +73,69 @@ public class KeycloakAdminAdapter implements IdentityProviderPort {
         }
         String accessToken = obtainAdminAccessToken();
         deleteUserWithToken(keycloakUserId, accessToken);
+    }
+
+    @Override
+    public void logout(String keycloakUserId, String sessionId, String refreshToken) {
+        if (StringUtils.hasText(refreshToken)) {
+            logoutViaOidcEndpoint(refreshToken);
+            return;
+        }
+
+        if (StringUtils.hasText(sessionId)) {
+            String accessToken = obtainAdminAccessToken();
+            revokeSessionWithToken(sessionId, accessToken);
+            return;
+        }
+
+        if (StringUtils.hasText(keycloakUserId)) {
+            String accessToken = obtainAdminAccessToken();
+            logoutUserSessionsWithToken(keycloakUserId, accessToken);
+        }
+    }
+
+    private void logoutViaOidcEndpoint(String refreshToken) {
+        String oidcClientId = StringUtils.hasText(oidcProperties.clientId())
+                ? oidcProperties.clientId()
+                : DEFAULT_OIDC_CLIENT_ID;
+
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("client_id", oidcClientId);
+        if (StringUtils.hasText(oidcProperties.clientSecret())) {
+            form.add("client_secret", oidcProperties.clientSecret());
+        }
+        form.add("refresh_token", refreshToken);
+
+        restClient.post()
+                .uri("/realms/{realm}/protocol/openid-connect/logout", properties.realm())
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(form)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    private void revokeSessionWithToken(String sessionId, String accessToken) {
+        try {
+            restClient.delete()
+                    .uri("/admin/realms/{realm}/sessions/{sessionId}", properties.realm(), sessionId)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound ignored) {
+            // Session already expired or invalidated in Keycloak.
+        }
+    }
+
+    private void logoutUserSessionsWithToken(String keycloakUserId, String accessToken) {
+        try {
+            restClient.post()
+                    .uri("/admin/realms/{realm}/users/{userId}/logout", properties.realm(), keycloakUserId)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound ignored) {
+            // User already absent or has no active sessions in Keycloak.
+        }
     }
 
     private String obtainAdminAccessToken() {

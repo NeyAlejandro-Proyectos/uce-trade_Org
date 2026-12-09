@@ -8,6 +8,3 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       KEYCLOAK_ISSUER_URI: https://${DOMAIN}/auth/realms/uce-trade
-  webapp:
-    environment:
-      APP_ENV: prod

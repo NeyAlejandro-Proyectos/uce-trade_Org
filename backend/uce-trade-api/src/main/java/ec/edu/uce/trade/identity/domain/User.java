@@ -36,11 +36,7 @@ public record User(
         if (role == null) {
             throw new IdentityValidationException("User role must not be null");
         }
-        if (accountType == AccountType.STUDENT) {
-            faculty = requireNonBlank(faculty, "Faculty must not be blank");
-        } else {
-            faculty = normalizeOptionalFaculty(faculty);
-        }
+        faculty = normalizeOptionalFaculty(faculty);
     }
 
     public static String normalizeEmail(String email) {
@@ -139,6 +135,85 @@ public record User(
                 UserRole.UCE_CLIENT,
                 null
         );
+    }
+
+    public static User syncNew(
+            String keycloakId,
+            String fullName,
+            String email,
+            String faculty,
+            UserRole role
+    ) {
+        String normalizedKeycloakId = requireNonBlank(keycloakId, "Keycloak user ID must not be blank");
+        String normalizedEmail = normalizeEmail(email);
+        if (normalizedEmail == null || !EMAIL_PATTERN.matcher(normalizedEmail).matches()) {
+            throw new IdentityValidationException("Email must be a valid email address");
+        }
+        UserRole resolvedRole = role != null ? role : defaultRoleForEmail(normalizedEmail);
+        AccountType resolvedAccountType = accountTypeForRole(resolvedRole);
+        String resolvedFullName = (fullName == null || fullName.isBlank()) ? normalizedEmail : fullName.trim();
+
+        return new User(
+                null,
+                normalizedKeycloakId,
+                resolvedFullName,
+                normalizedEmail,
+                normalizeOptionalFaculty(faculty),
+                resolvedAccountType,
+                resolvedRole,
+                null
+        );
+    }
+
+    public User syncUpdate(
+            String keycloakId,
+            String fullName,
+            String email,
+            String faculty,
+            UserRole role
+    ) {
+        String normalizedKeycloakId = requireNonBlank(keycloakId, "Keycloak user ID must not be blank");
+        String normalizedEmail = normalizeEmail(email);
+        if (normalizedEmail == null || !EMAIL_PATTERN.matcher(normalizedEmail).matches()) {
+            normalizedEmail = this.email;
+        }
+        UserRole resolvedRole = role != null ? role : this.role;
+        AccountType resolvedAccountType = role != null ? accountTypeForRole(resolvedRole) : this.accountType;
+        String resolvedFullName = (fullName == null || fullName.isBlank()) ? this.fullName : fullName.trim();
+        String resolvedFaculty = normalizeOptionalFaculty(faculty);
+        if (resolvedFaculty == null) {
+            resolvedFaculty = this.faculty;
+        }
+
+        return new User(
+                this.id,
+                normalizedKeycloakId,
+                resolvedFullName,
+                normalizedEmail,
+                resolvedFaculty,
+                resolvedAccountType,
+                resolvedRole,
+                this.createdAt
+        );
+    }
+
+    public static UserRole defaultRoleForEmail(String email) {
+        String normalized = normalizeEmail(email);
+        if (normalized != null && normalized.endsWith(UCE_EMAIL_DOMAIN)) {
+            return UserRole.UCE_STUDENT;
+        }
+        return UserRole.UCE_CLIENT;
+    }
+
+    public static AccountType accountTypeForRole(UserRole role) {
+        if (role == null) {
+            throw new IdentityValidationException("User role must not be null");
+        }
+        return switch (role) {
+            case UCE_STUDENT -> AccountType.STUDENT;
+            case UCE_CLIENT -> AccountType.CLIENT;
+            case UCE_ADMIN -> AccountType.ADMIN;
+        };
     }
 
     public User withKeycloakId(String keycloakId) {
