@@ -31,7 +31,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = UserController.class)
-@Import({SecurityConfig.class, GlobalExceptionHandler.class})
+@Import(SecurityTestConfig.class)
 class UserControllerTest {
 
     private static final UUID USER_ID = UUID.fromString("8f14e45f-ea9a-4b12-9c31-1029384756ab");
