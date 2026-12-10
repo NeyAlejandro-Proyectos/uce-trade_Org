@@ -30,7 +30,7 @@ jobs:
         working-directory: frontend/web-app/shell
         env:
           VITE_APP_ENV: ${{ github.ref_name == 'main' && 'prod' || 'qa' }}
-          VITE_API_URL: https://44.213.1.229.nip.io
+          VITE_API_URL: https://44.216.126.72.nip.io
         run: npx tauri build
 
       - uses: actions/upload-artifact@v4
