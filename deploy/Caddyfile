@@ -27,3 +27,8 @@
 landing.{$DOMAIN} {
 	reverse_proxy landing:80
 }
+app.{$DOMAIN} {
+	reverse_proxy http://{$FRONTEND_S3_HOST} {
+		header_up Host {$FRONTEND_S3_HOST}
+	}
+}
