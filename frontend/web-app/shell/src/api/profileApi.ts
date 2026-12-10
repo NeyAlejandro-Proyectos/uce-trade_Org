@@ -1,20 +1,8 @@
 import type { ProfileForm, UserProfile } from '../model/profile';
 import { ValidationError } from './authApi';
+import { keycloak } from '../config/keycloak';
 
-// Temporary mock until UT-96 (GET/PUT /api/v1/users/me) is merged and the login (UT-90) gives us a token
-let mockProfile: UserProfile = {
-    id: '00000000-0000-0000-0000-000000000001',
-    email: 'sandrade@uce.edu.ec',
-    role: 'UCE_STUDENT',
-    fullName: 'Sofía Andrade',
-    faculty: 'Facultad de Ingeniería y Ciencias Aplicadas',
-    bio: null,
-    phone: null,
-    avatarUrl: null,
-    updatedAt: null,
-};
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const API_URL = import.meta.env.VITE_API_URL ?? '';
 
 // The PUT replaces the 5 fields, so we always send all of them; empty text becomes null
 const toPayload = (data: ProfileForm) => ({
@@ -25,20 +13,37 @@ const toPayload = (data: ProfileForm) => ({
     avatarUrl: data.avatarUrl.trim() || null,
 });
 
-export async function getMyProfile(): Promise<UserProfile> {
-    await wait(500);
-    return mockProfile;
+// Renews the token if it expires in the next 30 seconds and builds the Bearer header
+// (Front-end Architecture: updateToken(30) + Authorization: Bearer)
+async function authHeaders(): Promise<Record<string, string>> {
+    await keycloak.updateToken(30);
+    return { Authorization: `Bearer ${keycloak.token}` };
 }
 
-export async function updateMyProfile(data: ProfileForm): Promise<UserProfile> {
-    await wait(500);
-    const payload = toPayload(data);
-
-    // Simulates a 400 from the back-end, to test the field errors
-    if (payload.phone === '0900000000') {
-        throw new ValidationError('Request validation failed', { phone: 'Phone number is not valid' });
+// GET /api/v1/users/me (UT-96): full profile of the logged-in user
+export async function getMyProfile(): Promise<UserProfile> {
+    const response = await fetch(`${API_URL}/api/v1/users/me`, {
+        headers: await authHeaders(),
+    });
+    if (!response.ok) {
+        throw new Error('Could not load your profile.');
     }
+    return response.json();
+}
 
-    mockProfile = { ...mockProfile, ...payload, updatedAt: new Date().toISOString() };
-    return mockProfile;
+// PUT /api/v1/users/me (UT-96): 400 errors are shown under each field (RFC 9457)
+export async function updateMyProfile(data: ProfileForm): Promise<UserProfile> {
+    const response = await fetch(`${API_URL}/api/v1/users/me`, {
+        method: 'PUT',
+        headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
+        body: JSON.stringify(toPayload(data)),
+    });
+
+    if (response.ok) return response.json(); // 200 OK
+
+    const problem = await response.json().catch(() => ({}));
+    if (response.status === 400) {
+        throw new ValidationError(problem.detail ?? 'Request validation failed', problem.errors ?? {});
+    }
+    throw new Error('Something went wrong. Try again.');
 }
