@@ -1,16 +1,16 @@
-﻿# Implementation Plan — US-23 (UT-113)
+# Implementation Plan — US-23 (UT-113)
 
 ## Objective
 
-Specify and plan the asynchronous webhook integration between the Spring Boot modular monolith (`backend/uce-trade-api`) and `n8n` (`FR-32`, 5 Story Points), fault-tolerant behavior when `n8n` is unreachable, and versioned/sanitized workflow artifacts.
+Align the SDD/ODD specification for **US-23** (`FR-32`, 5 Story Points) with the implementation already in `test`: PostgreSQL change notifications on `users_changes` (`V3__notify_users_changes.sql`, `UT-110`) consumed by an `n8n` Postgres Trigger workflow (`UT-112`), plus sanitized workflow versioning and ODD observability.
 
 ## Technical approach
 
-1. **Outbound port & async adapter (`backend/uce-trade-api`):** Define an outbound automation/webhook port in the application layer and implement an HTTP/webhook adapter invoked asynchronously (after/outside the critical path of user registration or `PENDING` venture creation) with configurable webhook URL and timeout settings from environment configuration.
-2. **Graceful degradation:** Catch and log transport/HTTP failures from `n8n` without rolling back or failing the primary user registration or venture creation flow.
-3. **Versioned workflow & docs:** Store the exported workflow JSON in a repository path (e.g., `infra/n8n/` or `deploy/n8n/`), strip any hardcoded credentials or tokens, and document import/webhook configuration steps.
+1. **PostgreSQL `users_changes` trigger (`UT-110`):** Maintain `V3__notify_users_changes.sql` emitting notifications on `users_changes` for user creation, update, and deletion events without coupling primary transactions to external HTTP webhooks.
+2. **`n8n` Postgres Trigger automation (`UT-112`):** Configure and verify the `n8n` workflow listening on `users_changes` via Postgres Trigger to perform the automated notification/action and log executions.
+3. **Versioned workflow & docs:** Store the sanitized exported workflow JSON in the repository without embedded credentials/secrets and document import and reproduction steps.
 
 ## Observability signals (ODD)
 
-- **Structured logs:** Log webhook dispatch attempts, successes, and failures with event name, correlation/trace ID, HTTP status or error category, and outcome (`success` / `failed` / `skipped`), omitting secrets, tokens, passwords, and raw PII.
-- **Metrics & alerts:** Track bounded-cardinality counters/timers for n8n webhook attempts, successes, failures, and dispatch latency without high-cardinality labels (no user IDs or emails); alert on elevated webhook failure rates while keeping `/actuator/health` healthy.
+- **Structured logs:** Log workflow processing outcomes and failures with event name, correlation/trace ID, and outcome (`success` / `failed`), excluding credentials, tokens, passwords, and raw PII.
+- **Metrics & alerts:** Track bounded-cardinality counters/timers for workflow executions and errors without user IDs or emails as labels, while keeping `/actuator/health` reporting `{"status":"UP"}`.
