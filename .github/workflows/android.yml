@@ -30,6 +30,9 @@ jobs:
         env:
           VITE_APP_ENV: ${{ github.ref_name == 'main' && 'prod' || 'qa' }}
           VITE_API_URL: https://44.216.126.72.nip.io
+          VITE_KEYCLOAK_URL: https://44.216.126.72.nip.io/auth
+          VITE_KEYCLOAK_REALM: uce-trade
+          VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
         run: |
           npm run build
           npx cap sync android
