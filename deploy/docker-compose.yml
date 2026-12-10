@@ -1,0 +1,217 @@
+# Base stack (shared by QA and production). Overrides: docker-compose.qa.yml / docker-compose.prod.yml
+# Frontend web-app is hosted on Amazon S3; EC2 runs backend, gateway, landing, keycloak, and data stores.
+services:
+  api:
+    image: ${DOCKERHUB_NAMESPACE}/uce-trade-api:${IMAGE_TAG}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SERVER_PORT: 8080
+      JAVA_TOOL_OPTIONS: "-Xms192m -Xmx384m"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    depends_on: [postgres, mongo, redis, rabbitmq, keycloak]
+    networks: [internal]
+
+  api-2:
+    image: ${DOCKERHUB_NAMESPACE}/uce-trade-api:${IMAGE_TAG}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SERVER_PORT: 8080
+      JAVA_TOOL_OPTIONS: "-Xms192m -Xmx384m"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    depends_on: [postgres, mongo, redis, rabbitmq, keycloak]
+    networks: [internal]
+
+  gateway:
+    image: ${DOCKERHUB_NAMESPACE}/uce-trade-gateway:${IMAGE_TAG}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      UPSTREAM_API_HOST: api
+      UPSTREAM_API_HOST_2: api-2
+    mem_limit: 256m
+    depends_on: [api, api-2]
+    networks: [internal]
+
+  landing:
+    image: ${DOCKERHUB_NAMESPACE}/uce-trade-landing:${IMAGE_TAG}
+    restart: unless-stopped
+    mem_limit: 256m
+    networks: [internal]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      FRONTEND_S3_HOST: ${FRONTEND_S3_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    mem_limit: 256m
+    depends_on: [gateway, landing, keycloak]
+    networks: [internal]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    restart: unless-stopped
+    command: start --http-enabled=true --proxy-headers=xforwarded --hostname-strict=false --import-realm
+    environment:
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    volumes:
+      - ../infra/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    mem_limit: 768m
+    depends_on: [postgres]
+    networks: [internal]
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: uce_trade
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d uce_trade"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes: [pg_data:/var/lib/postgresql/data]
+    mem_limit: 512m
+    networks: [internal]
+
+  postgres-n8n-init:
+    image: pgvector/pgvector:pg16
+    restart: "no"
+    env_file: .env
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      N8N_DB_SCHEMA: ${N8N_DB_SCHEMA:-n8n}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - /bin/sh
+      - -c
+      - |
+        psql -h postgres -U "$$POSTGRES_USER" -d uce_trade -v ON_ERROR_STOP=1 \
+          -v n8n_user="$$N8N_DB_READONLY_USER" \
+          -v n8n_pass="$$N8N_DB_READONLY_PASSWORD" \
+          -v n8n_schema="$$N8N_DB_SCHEMA" <<'EOSQL'
+        SELECT format(
+          'CREATE ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION',
+          :'n8n_user', :'n8n_pass'
+        )
+        WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'n8n_user') \gexec
+
+        SELECT format(
+          'ALTER ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION',
+          :'n8n_user', :'n8n_pass'
+        ) \gexec
+
+        SELECT format('GRANT CONNECT ON DATABASE uce_trade TO %I', :'n8n_user') \gexec
+        SELECT format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION %I', :'n8n_schema', :'n8n_user') \gexec
+        SELECT format('GRANT ALL ON SCHEMA %I TO %I', :'n8n_schema', :'n8n_user') \gexec
+
+        SELECT format('GRANT USAGE ON SCHEMA public TO %I', :'n8n_user') \gexec
+        SELECT format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', :'n8n_user') \gexec
+        SELECT format(
+          'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT SELECT ON TABLES TO %I',
+          current_user, :'n8n_user'
+        ) \gexec
+        EOSQL
+        psql -h postgres -U "$$POSTGRES_USER" -d uce_trade -v ON_ERROR_STOP=1 \
+          -c "DO \$\$ BEGIN IF to_regclass('public.users') IS NOT NULL THEN EXECUTE format('GRANT SELECT ON TABLE public.users TO %I', '$${N8N_DB_READONLY_USER}'); END IF; END \$\$;"
+    networks: [internal]
+
+  n8n:
+    image: n8nio/n8n:1.82.3
+    restart: unless-stopped
+    env_file: .env
+    mem_limit: 512m
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    environment:
+      N8N_HOST: ${N8N_HOST:-${DOMAIN}}
+      N8N_PORT: 5678
+      N8N_PROTOCOL: ${N8N_PROTOCOL:-https}
+      N8N_PATH: ${N8N_PATH:-/n8n/}
+      N8N_PROXY_HOPS: ${N8N_PROXY_HOPS:-1}
+      N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-true}
+      N8N_EDITOR_BASE_URL: ${N8N_EDITOR_BASE_URL:-https://${DOMAIN}/n8n/}
+      WEBHOOK_URL: ${WEBHOOK_URL:-https://${DOMAIN}/n8n/}
+      GENERIC_TIMEZONE: America/Guayaquil
+      TZ: America/Guayaquil
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: uce_trade
+      DB_POSTGRESDB_USER: ${N8N_DB_READONLY_USER}
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_READONLY_PASSWORD}
+      DB_POSTGRESDB_SCHEMA: ${N8N_DB_SCHEMA:-n8n}
+      ADMIN_ALERT_EMAIL: ${ADMIN_ALERT_EMAIL:-uce.trade07@gmail.com}
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-n8n-init:
+        condition: service_completed_successfully
+    networks: [internal]
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [mongo_data:/data/db]
+    mem_limit: 512m
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    networks: [internal]
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    mem_limit: 512m
+    networks: [internal]
+
+networks:
+  internal:
+
+volumes:
+  pg_data:
+  mongo_data:
+  caddy_data:
+  n8n_data:
+

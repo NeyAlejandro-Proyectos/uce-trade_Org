@@ -4,10 +4,39 @@
   "private": true,
   "description": "Module Federation Host Application (routing, Keycloak OIDC auth, global layout and tokens)",
   "scripts": {
-    "dev": "echo \"Start Vite dev server for @uce-trade/shell\"",
-    "build": "echo \"Build @uce-trade/shell OK\"",
+    "dev": "vite",
+    "build": "vite build",
     "lint": "echo \"Lint @uce-trade/shell OK\"",
     "test": "echo \"Test @uce-trade/shell OK\"",
-    "clean": "node -e \"console.log('Clean @uce-trade/shell OK')\""
+    "clean": "node -e \"console.log('Clean @uce-trade/shell OK')\"",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@fontsource/nunito": "^5.3.0",
+    "@hookform/resolvers": "^7.0.10",
+    "@mui/material": "^9.6.0",
+    "@tanstack/react-query": "^5.108.6",
+    "keycloak-js": "^26.2.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.92.0",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "@storybook/react-vite": "^10.6.9",
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "storybook": "^10.6.9",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
   }
 }

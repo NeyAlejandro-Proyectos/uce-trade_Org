@@ -1,3 +1,5 @@
-# api (Model — MVVM)
-
-HTTP (Axios/REST), GraphQL, and WebSocket/STOMP client services communicating with the API Gateway.
+| File | Description |
+|---|---|
+| `authApi.ts` | `registerStudent()` (UT-87) and `registerClient()` (UT-89) call `POST /api/v1/auth/register` with `accountType` `STUDENT` or `CLIENT`. Translate RFC 7807 errors: 409 → `DuplicateEmailError`, 400 → `ValidationError` with field errors. The API URL comes from `VITE_API_URL` in desktop and Android builds. |
+| `authApi.ts` (login) | Keycloak login (UT-24): `login(email)` sends the user to the Keycloak login page with the email filled in (`loginHint`); the password is typed only there (Authorization Code + PKCE). `syncSession()` calls `POST /api/v1/auth/sync` with the token and returns the session user. `logout()` calls `POST /api/v1/auth/logout` and always clears the tokens from memory. |
+| `profileApi.ts` | `getMyProfile()` and `updateMyProfile()` call `GET/PUT /api/v1/users/me` (UT-96, UT-25) with the Keycloak token (`Authorization: Bearer`), renewed with `updateToken(30)` before each call. Always sends the 5 editable fields; empty text becomes `null`. A 400 response is turned into a `ValidationError` with the field errors. |

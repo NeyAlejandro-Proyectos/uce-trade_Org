@@ -1,0 +1,14 @@
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:https://auth.uce-trade.ec/realms/uce-trade}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
+
+# Swagger UI and the OpenAPI JSON are only published in development and QA (NFR-25, NFR-27).
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
