@@ -1,11 +1,10 @@
 import type { StudentSignUp } from '../model/studentSignUp';
 import type { ClientSignUp } from '../model/clientSignUp';
-import type { Login, LoginResult } from '../model/login';
-import type { SessionUser } from '../model/session';
+import type { LoginResult } from '../model/login';
+import type { UserRole } from '../model/session';
+import { keycloak } from '../config/keycloak';
 
 export class DuplicateEmailError extends Error {}
-
-export class InvalidCredentialsError extends Error {}
 
 export class ValidationError extends Error {
     constructor(message: string, public fieldErrors: Record<string, string> = {}) {
@@ -68,39 +67,60 @@ export async function registerClient(data: ClientSignUp): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Login and logout (UT-90)
-// Temporary mock until the Keycloak login from UT-91 is ready. Only these two
-// functions change when the real endpoint is connected.
-// Demo accounts (password Uce12345):
-//   student@uce.edu.ec -> UCE Student
-//   client@gmail.com   -> UCE Client
+// Login and logout with Keycloak OIDC (UT-24, NFR-01)
+// The password is typed only on the Keycloak login page (Authorization Code + PKCE),
+// never in this app. The access token stays in memory inside keycloak-js.
 // ---------------------------------------------------------------------------
-const DEMO_PASSWORD = 'Uce12345';
 
-const DEMO_USERS: Record<string, SessionUser> = {
-    'student@uce.edu.ec': {
-        id: '00000000-0000-0000-0000-000000000001',
-        email: 'student@uce.edu.ec',
-        fullName: 'Demo Student',
-        role: 'UCE_STUDENT',
-    },
-    'client@gmail.com': {
-        id: '00000000-0000-0000-0000-000000000002',
-        email: 'client@gmail.com',
-        fullName: 'Demo Client',
-        role: 'UCE_CLIENT',
-    },
-};
-
-export async function login(data: Login): Promise<LoginResult> {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    const user = DEMO_USERS[data.email.trim().toLowerCase()];
-    if (!user || data.password !== DEMO_PASSWORD) {
-        throw new InvalidCredentialsError('Incorrect email or password.');
-    }
-    return { user, accessToken: 'demo-access-token' };
+// Sends the user to the Keycloak login page with the email already filled in
+// (OIDC login_hint). Keycloak redirects back with a one-time code that
+// initKeycloak() exchanges for the tokens.
+export async function login(email: string): Promise<void> {
+    await keycloak.login({ loginHint: email.trim().toLowerCase() });
 }
 
+type SyncUserResponse = {
+    id: string;
+    fullName: string;
+    email: string;
+    role: UserRole;
+};
+
+// Creates or updates the local user from the verified JWT claims (US03-R3)
+export async function syncSession(): Promise<LoginResult> {
+    const accessToken = keycloak.token;
+    if (!accessToken) {
+        throw new Error('No Keycloak session.');
+    }
+    const response = await fetch(`${API_URL}/api/v1/auth/sync`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok) {
+        throw new Error('Something went wrong. Try again.');
+    }
+    const body: SyncUserResponse = await response.json();
+    return {
+        user: { id: body.id, fullName: body.fullName, email: body.email, role: body.role },
+        accessToken,
+    };
+}
+
+// Ends the Keycloak session through the API (US03-R4). The tokens are always
+// cleared from memory, even if the request fails.
 export async function logout(): Promise<void> {
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    try {
+        if (keycloak.token) {
+            await fetch(`${API_URL}/api/v1/auth/logout`, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${keycloak.token}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ refreshToken: keycloak.refreshToken }),
+            });
+        }
+    } finally {
+        keycloak.clearToken();
+    }
 }
