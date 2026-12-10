@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { initKeycloak } from '../config/keycloak';
+import { keycloak, initKeycloak } from '../config/keycloak';
 import { syncSession } from '../api/authApi';
 import type { LoginResult } from '../model/login';
 import { useSessionStore } from './useSessionStore';
@@ -9,8 +9,28 @@ import { useSessionStore } from './useSessionStore';
 let bootstrap: Promise<LoginResult | null> | null = null;
 
 function bootstrapSession(): Promise<LoginResult | null> {
-    bootstrap ??= initKeycloak().then((authenticated) => (authenticated ? syncSession() : null));
+    bootstrap ??= initKeycloak().then((authenticated) => {
+        if (!authenticated) return null;
+        keepTokenFresh();
+        return syncSession();
+    });
     return bootstrap;
+}
+
+// Renews the access token when it expires (updateToken(30), Front-end Architecture) and
+// keeps the copy in the session store up to date. If the Keycloak session has ended,
+// the local session is cleared and the app returns to the login screen (US-03).
+function keepTokenFresh() {
+    keycloak.onTokenExpired = () => {
+        keycloak
+            .updateToken(30)
+            .then(() => {
+                if (keycloak.token) {
+                    useSessionStore.setState({ accessToken: keycloak.token });
+                }
+            })
+            .catch(() => useSessionStore.getState().logout());
+    };
 }
 
 // Session bootstrap ViewModel (UT-24): when the app loads, keycloak-js checks whether
