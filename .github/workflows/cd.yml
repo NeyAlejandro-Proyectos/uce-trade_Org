@@ -111,6 +111,9 @@ jobs:
         env:
           VITE_API_URL: ${{ vars.BASE_URL }}
           VITE_APP_ENV: ${{ needs.context.outputs.env_short }}
+          VITE_KEYCLOAK_URL: ${{ vars.BASE_URL }}/auth
+          VITE_KEYCLOAK_REALM: uce-trade
+          VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
         run: |
           npm ci
           npm run build -w @uce-trade/shell
