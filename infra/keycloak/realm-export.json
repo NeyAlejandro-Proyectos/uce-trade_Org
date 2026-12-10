@@ -1,7 +1,7 @@
 {
   "realm": "uce-trade",
   "enabled": true,
-  "registrationAllowed": true,
+  "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "roles": {
     "realm": [
