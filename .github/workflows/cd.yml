@@ -157,7 +157,7 @@ jobs:
           ENV_SHORT: ${{ needs.context.outputs.env_short }}
           NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
         run: |
-          scp -i ~/.ssh/id_ed25519 deploy/docker-compose.yml "deploy/docker-compose.$ENV_SHORT.yml" "$TARGET:/opt/uce-trade/"
+          scp -i ~/.ssh/id_ed25519 deploy/docker-compose.yml "deploy/docker-compose.$ENV_SHORT.yml" deploy/Caddyfile "$TARGET:/opt/uce-trade/"
           ssh -i ~/.ssh/id_ed25519 "$TARGET" \
             "cd /opt/uce-trade && \
              export IMAGE_TAG='$IMAGE_TAG' DOCKERHUB_NAMESPACE='$NAMESPACE' && \

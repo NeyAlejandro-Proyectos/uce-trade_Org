@@ -33,11 +33,19 @@
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "http://localhost:5173/*",
-        "http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com/*"
+        "http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com/*",
+        "https://app.44.216.126.72.nip.io/*",
+        "http://tauri.localhost/*",
+        "https://tauri.localhost/*",
+        "https://localhost/*"
       ],
       "webOrigins": [
         "http://localhost:5173",
-        "http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com"
+        "http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com",
+        "https://app.44.216.126.72.nip.io",
+        "http://tauri.localhost",
+        "https://tauri.localhost",
+        "https://localhost"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
