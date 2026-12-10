@@ -40,7 +40,8 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 | UT-90 | Login and logout screens | Done |
 | UT-24 | Keycloak login with Authorization Code + PKCE (email validated in the app, password on the Keycloak page) and session sync with the API | In review |
 | UT-116 | Zustand session store | Done |
-| UT-97 | User profile screen (view and edit public and private data) with a mock API until UT-96 is merged | In review |
+| UT-97 | User profile screen (view and edit public and private data) | Done |
+| UT-25 | Connect the profile screen to `GET/PUT /api/v1/users/me` with the Keycloak token (depends on UT-24, PR #40) | In review |
 
 ## Getting started
 
