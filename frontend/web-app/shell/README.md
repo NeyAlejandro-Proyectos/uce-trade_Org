@@ -25,7 +25,7 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 | Layer | Folder | Example |
 |---|---|---|
 | View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `ClientSignUpForm`, `LoginForm`, `UserMenu`, `ProfileForm`, `StudentSignUpPage`, `LoginPage`, `HomePage`, `ProfilePage` |
-| ViewModel | `src/hooks/` | `useStudentSignUp`, `useClientSignUp`, `useLogin`, `useLogout`, `useSessionStore`, `useMyProfile` |
+| ViewModel | `src/hooks/` | `useStudentSignUp`, `useClientSignUp`, `useLogin`, `useAuthBootstrap`, `useLogout`, `useSessionStore`, `useMyProfile` |
 | Model | `src/api/`, `src/model/` | `authApi`, `profileApi`, `studentSignUpSchema`, `clientSignUpSchema`, `loginSchema`, `createProfileSchema` |
 
 ## Features implemented

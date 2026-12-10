@@ -121,6 +121,6 @@ export async function logout(): Promise<void> {
             });
         }
     } finally {
-        keycloak.clearToken();
+        await keycloak.clearToken();
     }
 }
