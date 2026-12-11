@@ -1,0 +1,60 @@
+name: Cleanup Task Branches Merged into Main
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup-merged-branches:
+    name: Delete task branches already merged into main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Delete task branches merged into main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+
+          for ref in $(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin/); do
+            # Never touch permanent or integration branches
+            case "$ref" in
+              HEAD|main|test|develop|sandbox)
+                continue
+                ;;
+            esac
+
+            # Only consider task branches
+            case "$ref" in
+              feature/*|feat/*|fix/*|docs/*|chore/*|ci/*|refactor/*|hotfix/*)
+                ;;
+              *)
+                echo "Skipping non-task branch: $ref"
+                continue
+                ;;
+            esac
+
+            # Skip if the branch still has any open Pull Request
+            open_prs=$(gh pr list --repo "${{ github.repository }}" --head "$ref" --state open --json number --jq 'length')
+            if [ "${open_prs:-0}" -gt 0 ]; then
+              echo "Keeping $ref (has $open_prs open PR)"
+              continue
+            fi
+
+            # Delete ONLY if every commit on the branch is already contained in origin/main
+            if git merge-base --is-ancestor "origin/$ref" origin/main; then
+              echo "Deleting branch already merged into main: $ref"
+              git push origin --delete "$ref"
+            else
+              echo "Keeping $ref (not yet merged into main)"
+            fi
+          done
