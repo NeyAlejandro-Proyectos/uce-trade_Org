@@ -1,13 +1,38 @@
-# ${UPSTREAM_API_HOST} and ${UPSTREAM_API_HOST_2} are replaced at container start
+# Public entry point of the EC2 stack (replaces Caddy, UT-127).
+# Cloudflare terminates HTTPS and forwards the traffic to this server on port 80.
+# ${DOMAIN}, ${FRONTEND_S3_HOST}, ${UPSTREAM_API_HOST} and ${UPSTREAM_API_HOST_2}
+# are replaced at container start (values come from the .env file).
+
+# Keep the original protocol sent by Cloudflare (https); fall back to the local one.
+map $http_x_forwarded_proto $forwarded_proto {
+    default $http_x_forwarded_proto;
+    ""      $scheme;
+}
+
+# WebSocket support (API /ws and n8n editor).
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ""      close;
+}
+
 upstream uce_api {
     server ${UPSTREAM_API_HOST}:8080 max_fails=2 fail_timeout=10s;
     server ${UPSTREAM_API_HOST_2}:8080 max_fails=2 fail_timeout=10s;
 }
 
+# Any request that does not match a known subdomain (for example, direct access by IP) is rejected.
 server {
-    listen 8080;
+    listen 80 default_server;
+    return 404;
+}
 
-    location / {
+# api.<domain> -> backend, load balanced between api and api-2
+server {
+    listen 80;
+    server_name api.${DOMAIN};
+
+    # Only these paths are public; Actuator exposes only the health endpoint (used by the smoke test).
+    location ~ ^/(api/|graphql$|actuator/health$) {
         proxy_pass http://uce_api;
         proxy_next_upstream error timeout http_502 http_503 http_504;
         proxy_next_upstream_tries 2;
@@ -16,7 +41,7 @@ server {
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
         add_header X-Upstream-Addr $upstream_addr always;
     }
 
@@ -25,8 +50,81 @@ server {
         proxy_pass http://uce_api;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
+        proxy_set_header Connection $connection_upgrade;
         proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
         proxy_read_timeout 3600s;
+    }
+
+    location / {
+        return 404;
+    }
+}
+
+# auth.<domain> -> Keycloak (served under /auth)
+server {
+    listen 80;
+    server_name auth.${DOMAIN};
+
+    location / {
+        proxy_pass http://keycloak:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+        proxy_set_header X-Forwarded-Host $host;
+        # Keycloak sends large headers and cookies
+        proxy_buffer_size 128k;
+        proxy_buffers 4 256k;
+        proxy_busy_buffers_size 256k;
+    }
+}
+
+# n8n.<domain> -> n8n
+server {
+    listen 80;
+    server_name n8n.${DOMAIN};
+
+    location / {
+        proxy_pass http://n8n:5678;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+    }
+}
+
+# landing.<domain> -> landing page
+server {
+    listen 80;
+    server_name landing.${DOMAIN};
+
+    location / {
+        proxy_pass http://landing:80;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+    }
+}
+
+# app.<domain> -> web app hosted on the S3 website endpoint
+server {
+    listen 80;
+    server_name app.${DOMAIN};
+
+    # Docker DNS; resolving at request time avoids caching an old S3 IP.
+    resolver 127.0.0.11 valid=30s;
+    set $frontend_s3 "${FRONTEND_S3_HOST}";
+
+    location / {
+        proxy_pass http://$frontend_s3;
+        proxy_set_header Host $frontend_s3;
     }
 }
