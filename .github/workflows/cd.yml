@@ -37,7 +37,7 @@ jobs:
             echo "env_name=qa" >> "$GITHUB_OUTPUT"
             echo "env_short=qa" >> "$GITHUB_OUTPUT"
             echo "tag=qa-${SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "s3_bucket=uce-trade-frontend-qa-7717" >> "$GITHUB_OUTPUT"
+            echo "s3_bucket=uce-trade-frontend-qa-9593" >> "$GITHUB_OUTPUT"
           fi
 
   build-push:
