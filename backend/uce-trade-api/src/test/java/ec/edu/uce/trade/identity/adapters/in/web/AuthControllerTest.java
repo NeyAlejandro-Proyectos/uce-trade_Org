@@ -317,9 +317,8 @@ class AuthControllerTest {
     }
 
     @Test
-    void corsAllowsS3QaProdAndConfiguredOrigins() throws Exception {
+    void corsAllowsS3ProdAndConfiguredOrigins() throws Exception {
         for (String origin : new String[] {
-                "http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com",
                 "http://uce-trade-frontend-prod-7717.s3-website-us-east-1.amazonaws.com",
                 "https://qa.ucetrade.edu.ec"
         }) {
@@ -329,6 +328,14 @@ class AuthControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin));
         }
+    }
+    @Test
+    void corsRejectsUnknownOrigin() throws Exception {
+        mockMvc.perform(options("/api/v1/auth/register")
+                        .header(HttpHeaders.ORIGIN, "https://evil.example.com")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
     }
 
     @Test

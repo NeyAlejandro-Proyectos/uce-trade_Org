@@ -44,7 +44,6 @@ public class SecurityConfig {
             "tauri://localhost",
             "https://localhost",
             "http://localhost",
-            "http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com",
             "http://uce-trade-frontend-prod-7717.s3-website-us-east-1.amazonaws.com"
     );
 
