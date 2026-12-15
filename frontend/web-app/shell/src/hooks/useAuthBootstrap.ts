@@ -9,11 +9,16 @@ import { useSessionStore } from './useSessionStore';
 let bootstrap: Promise<LoginResult | null> | null = null;
 
 export function bootstrapSession(): Promise<LoginResult | null> {
-    bootstrap ??= initKeycloak().then((authenticated) => {
-        if (!authenticated) return null;
-        keepTokenFresh();
-        return syncSession();
-    });
+    bootstrap ??= initKeycloak()
+        .then((authenticated) => {
+            if (!authenticated) return null;
+            keepTokenFresh();
+            return syncSession();
+        })
+        .catch((err) => {
+            bootstrap = null;
+            throw err;
+        });
     return bootstrap;
 }
 

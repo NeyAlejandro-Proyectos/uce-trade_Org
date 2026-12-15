@@ -79,6 +79,14 @@ export default function App() {
                 }
             />
             <Route
+                path="/student/ventures"
+                element={
+                    <RoleGuard allowedRoles={['UCE_STUDENT']}>
+                        <HomePage />
+                    </RoleGuard>
+                }
+            />
+            <Route
                 path="/home"
                 element={
                     <RoleGuard allowedRoles={['UCE_CLIENT', 'UCE_STUDENT', 'UCE_ADMIN']}>
