@@ -37,7 +37,7 @@ jobs:
             echo "env_name=qa" >> "$GITHUB_OUTPUT"
             echo "env_short=qa" >> "$GITHUB_OUTPUT"
             echo "tag=qa-${SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "s3_bucket=uce-trade-frontend-qa-7717" >> "$GITHUB_OUTPUT"
+            echo "s3_bucket=uce-trade-frontend-qa-9593" >> "$GITHUB_OUTPUT"
           fi
 
   build-push:
@@ -111,7 +111,7 @@ jobs:
         env:
           VITE_API_URL: ${{ vars.BASE_URL }}
           VITE_APP_ENV: ${{ needs.context.outputs.env_short }}
-          VITE_KEYCLOAK_URL: ${{ vars.BASE_URL }}/auth
+          VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL }}
           VITE_KEYCLOAK_REALM: uce-trade
           VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
         run: |
@@ -157,7 +157,7 @@ jobs:
           ENV_SHORT: ${{ needs.context.outputs.env_short }}
           NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
         run: |
-          scp -i ~/.ssh/id_ed25519 deploy/docker-compose.yml "deploy/docker-compose.$ENV_SHORT.yml" deploy/Caddyfile "$TARGET:/opt/uce-trade/"
+          scp -i ~/.ssh/id_ed25519 deploy/docker-compose.yml "deploy/docker-compose.$ENV_SHORT.yml" "$TARGET:/opt/uce-trade/"
           ssh -i ~/.ssh/id_ed25519 "$TARGET" \
             "cd /opt/uce-trade && \
              export IMAGE_TAG='$IMAGE_TAG' DOCKERHUB_NAMESPACE='$NAMESPACE' && \
