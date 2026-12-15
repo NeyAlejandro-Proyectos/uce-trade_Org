@@ -330,6 +330,14 @@ class AuthControllerTest {
                     .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin));
         }
     }
+    @Test
+    void corsRejectsUnknownOrigin() throws Exception {
+        mockMvc.perform(options("/api/v1/auth/register")
+                        .header(HttpHeaders.ORIGIN, "https://evil.example.com")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
+    }
 
     @Test
     void protectedEndpointsWithoutTokenReturn401Rfc7807() throws Exception {
