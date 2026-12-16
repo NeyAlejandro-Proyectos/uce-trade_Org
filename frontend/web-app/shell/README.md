@@ -64,8 +64,8 @@ Copy `.env.example` to `.env.development` (it is not committed) and set where Ke
 
 | Variable | Local (Docker) | QA |
 |---|---|---|
-| `VITE_API_URL` | empty (Vite proxy to `localhost:8081`) | `https://44.216.126.72.nip.io` |
-| `VITE_KEYCLOAK_URL` | `http://localhost:8080` | `https://44.216.126.72.nip.io/auth` |
+| `VITE_API_URL` | empty (Vite proxy to `localhost:8081`) | `https://api.ucetrade.me` |
+| `VITE_KEYCLOAK_URL` | `http://localhost:8080` | `https://auth.ucetrade.me/auth` |
 | `VITE_KEYCLOAK_REALM` | `uce-trade` | `uce-trade` |
 | `VITE_KEYCLOAK_CLIENT_ID` | `uce-trade-web` | `uce-trade-web` |
 
