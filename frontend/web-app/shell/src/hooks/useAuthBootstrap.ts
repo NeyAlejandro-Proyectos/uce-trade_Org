@@ -22,6 +22,10 @@ export function bootstrapSession(): Promise<LoginResult | null> {
     return bootstrap;
 }
 
+export function resetAuthBootstrap() {
+    bootstrap = null;
+}
+
 // Renews the access token when it expires (updateToken(30), Front-end Architecture) and
 // keeps the copy in the session store up to date. If the Keycloak session has ended,
 // the local session is cleared and the app returns to the login screen (US-03).
