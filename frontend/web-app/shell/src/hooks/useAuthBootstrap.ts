@@ -11,7 +11,7 @@ let bootstrap: Promise<LoginResult | null> | null = null;
 export function bootstrapSession(): Promise<LoginResult | null> {
     bootstrap ??= initKeycloak()
         .then((authenticated) => {
-            if (!authenticated) return null;
+            if (!authenticated || !keycloak.token) return null;
             keepTokenFresh();
             return syncSession();
         })
