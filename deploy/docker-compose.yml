@@ -68,7 +68,11 @@ services:
     volumes:
       - ../infra/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
     mem_limit: 768m
-    depends_on: [postgres]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-n8n-init:
+        condition: service_completed_successfully
     networks: [internal]
 
   postgres:
@@ -117,6 +121,7 @@ services:
         ) \gexec
 
         SELECT format('GRANT CONNECT ON DATABASE uce_trade TO %I', :'n8n_user') \gexec
+        SELECT format('GRANT CREATE ON DATABASE uce_trade TO %I', :'n8n_user') \gexec
         SELECT format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION %I', :'n8n_schema', :'n8n_user') \gexec
         SELECT format('GRANT ALL ON SCHEMA %I TO %I', :'n8n_schema', :'n8n_user') \gexec
 
@@ -126,6 +131,7 @@ services:
           'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT SELECT ON TABLES TO %I',
           current_user, :'n8n_user'
         ) \gexec
+        SELECT 'CREATE DATABASE keycloak' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'keycloak') \gexec
         EOSQL
         psql -h postgres -U "$$POSTGRES_USER" -d uce_trade -v ON_ERROR_STOP=1 \
           -c "DO \$\$ BEGIN IF to_regclass('public.users') IS NOT NULL THEN EXECUTE format('GRANT SELECT ON TABLE public.users TO %I', '$${N8N_DB_READONLY_USER}'); END IF; END \$\$;"
