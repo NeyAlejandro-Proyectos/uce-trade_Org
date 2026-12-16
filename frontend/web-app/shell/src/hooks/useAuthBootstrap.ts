@@ -11,7 +11,7 @@ let bootstrap: Promise<LoginResult | null> | null = null;
 export function bootstrapSession(): Promise<LoginResult | null> {
     bootstrap ??= initKeycloak()
         .then((authenticated) => {
-            if (!authenticated) return null;
+            if (!authenticated || !keycloak.token) return null;
             keepTokenFresh();
             return syncSession();
         })
@@ -20,6 +20,10 @@ export function bootstrapSession(): Promise<LoginResult | null> {
             throw err;
         });
     return bootstrap;
+}
+
+export function resetAuthBootstrap() {
+    bootstrap = null;
 }
 
 // Renews the access token when it expires (updateToken(30), Front-end Architecture) and

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { logout as logoutRequest } from '../api/authApi';
+import { resetAuthBootstrap } from './useAuthBootstrap';
 import { useSessionStore } from './useSessionStore';
 
 // Logout ViewModel: ends the session in the API and always clears the Zustand session
@@ -13,6 +14,7 @@ export function useLogout() {
         try {
             await logoutRequest();
         } finally {
+            resetAuthBootstrap();
             clearSession();
             setLoggingOut(false);
         }
