@@ -1,4 +1,4 @@
-# API Gateway / load balancer as nginx. Context: backend/api-gateway
+# API Gateway / load balancer as nginx. Context: infra/api-gateway
 FROM nginx:1.27-alpine
 ARG APP_ENV=qa
 ARG API_BASE_URL=
