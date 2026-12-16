@@ -12,10 +12,11 @@ type Props = {
     user: SessionUser;
     onLogout: () => void;
     onOpenProfile?: () => void;
+    onOpenCommission?: () => void;
     loggingOut?: boolean;
 };
 
-export default function UserMenu({ user, onLogout, onOpenProfile,loggingOut = false }: Props) {
+export default function UserMenu({ user, onLogout, onOpenProfile, onOpenCommission, loggingOut = false }: Props) {
     return (
         <Paper variant="outlined" sx={{ p: 4, borderRadius: 4, width: '100%', maxWidth: 440 }}>
             <Typography variant="h4" component="h1" sx={{ fontWeight: 800, color: 'primary.main' }}>
@@ -24,8 +25,17 @@ export default function UserMenu({ user, onLogout, onOpenProfile,loggingOut = fa
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                 {user.email} · {ROLE_LABEL[user.role]}
             </Typography>
+            {user.role === 'UCE_ADMIN' && onOpenCommission && (
+                <Button onClick={onOpenCommission} sx={{ mt: 3 }}>
+                    Commission settings
+                </Button>
+            )}
             {onOpenProfile && (
-                <Button onClick={onOpenProfile} sx={{ mt: 3 }}>
+                <Button
+                    variant={user.role === 'UCE_ADMIN' && onOpenCommission ? 'outlined' : 'contained'}
+                    onClick={onOpenProfile}
+                    sx={{ mt: user.role === 'UCE_ADMIN' && onOpenCommission ? 2 : 3 }}
+                >
                     My profile
                 </Button>
             )}
