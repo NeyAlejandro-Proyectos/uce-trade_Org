@@ -52,7 +52,7 @@ jobs:
           - image: uce-trade-api
             context: backend/uce-trade-api
           - image: uce-trade-gateway
-            context: backend/api-gateway
+            context: infra/api-gateway
           - image: uce-trade-landing
             context: frontend/landing
     steps:
