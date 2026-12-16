@@ -52,14 +52,20 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: "npm"
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Run turbo run lint test build
-        run: npx turbo run lint test build
+      - name: Run front-end lint (ESLint via Turborepo)
+        run: npx turbo run lint
+
+      - name: Run front-end unit tests (Vitest via Turborepo)
+        run: npx turbo run test
+
+      - name: Build front-end workspaces (Turborepo)
+        run: npx turbo run build
 
       - name: Setup Java 21 & build Spring Boot Modular Monolith (Maven)
         uses: actions/setup-java@v4
