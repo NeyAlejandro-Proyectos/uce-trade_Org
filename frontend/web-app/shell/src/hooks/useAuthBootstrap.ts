@@ -8,12 +8,17 @@ import { useSessionStore } from './useSessionStore';
 // so POST /api/v1/auth/sync is not called twice.
 let bootstrap: Promise<LoginResult | null> | null = null;
 
-function bootstrapSession(): Promise<LoginResult | null> {
-    bootstrap ??= initKeycloak().then((authenticated) => {
-        if (!authenticated) return null;
-        keepTokenFresh();
-        return syncSession();
-    });
+export function bootstrapSession(): Promise<LoginResult | null> {
+    bootstrap ??= initKeycloak()
+        .then((authenticated) => {
+            if (!authenticated) return null;
+            keepTokenFresh();
+            return syncSession();
+        })
+        .catch((err) => {
+            bootstrap = null;
+            throw err;
+        });
     return bootstrap;
 }
 
@@ -36,19 +41,24 @@ function keepTokenFresh() {
 // Session bootstrap ViewModel (UT-24): when the app loads, keycloak-js checks whether
 // the user is coming back from the Keycloak login page. If so, the user is synchronized
 // with the API (US03-R3) and saved in the Zustand session store (UT-116).
-export function useAuthBootstrap() {
+export function useAuthBootstrap(enabled = true) {
+    const user = useSessionStore((state) => state.user);
     const startSession = useSessionStore((state) => state.login);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(enabled && !user);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        if (!enabled || user) {
+            setLoading(false);
+            return;
+        }
         bootstrapSession()
             .then((result) => {
                 if (result) startSession(result.user, result.accessToken);
             })
             .catch(() => setError('Could not start your session. Try again.'))
             .finally(() => setLoading(false));
-    }, [startSession]);
+    }, [enabled, startSession, user]);
 
     return { loading, error };
 }
