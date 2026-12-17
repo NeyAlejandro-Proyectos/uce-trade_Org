@@ -55,3 +55,6 @@ keycloak:
   oidc:
     client-id: ${KEYCLOAK_OIDC_CLIENT_ID:uce-trade-web}
     client-secret: ${KEYCLOAK_OIDC_CLIENT_SECRET:}
+ucetrade:
+  commission:
+    default-pct: ${UCETRADE_COMMISSION_DEFAULT_PCT:10.00}
