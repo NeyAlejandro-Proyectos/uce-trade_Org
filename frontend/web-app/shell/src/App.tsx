@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box, CircularProgress } from '@mui/material';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
+import AdminPendingVenturesPage from './pages/AdminPendingVenturesPage';
 import AuthCallbackPage from './pages/AuthCallbackPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
@@ -99,6 +100,14 @@ export default function App() {
                 element={
                     <RoleGuard allowedRoles={['UCE_ADMIN']}>
                         <HomePage />
+                    </RoleGuard>
+                }
+            />
+            <Route
+                path="/admin/moderation"
+                element={
+                    <RoleGuard allowedRoles={['UCE_ADMIN']}>
+                        <AdminPendingVenturesPage onBack={() => navigate(defaultPath)} />
                     </RoleGuard>
                 }
             />
