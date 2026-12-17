@@ -20,6 +20,7 @@ export default function HomePage() {
                 user={user}
                 onLogout={logout}
                 onOpenProfile={() => navigate('/profile')}
+                onOpenCommission={user.role === 'UCE_ADMIN' ? () => navigate('/admin/settings') : undefined}
                 loggingOut={loggingOut}
             />
         </Box>
