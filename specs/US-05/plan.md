@@ -10,7 +10,7 @@
   - `POST /api/v1/ventures` — Create venture (`201 Created`), sets status `PENDING` and owner from authenticated principal.
   - `PUT /api/v1/ventures/{id}` — Update owned venture (`200 OK`).
   - `DELETE /api/v1/ventures/{id}` — Soft-delete owned venture (`204 No Content` / `200 OK`).
-  - `GET /api/v1/ventures/mine` (or filtered list for owner) — Retrieve ventures belonging to the authenticated student.
+  - `GET /api/v1/ventures/me` (or filtered list for owner) – Retrieve ventures belonging to the authenticated student.
 - **Domain & Application Layer:**
   - `Venture` aggregate/entity with `id`, `ownerId`, `title`, `description`, `category`, `price`, `status` (`PENDING`, `APPROVED`, `REJECTED`), plus audit & soft-delete fields (`NFR-05`).
   - Commission preview/calculation helper using the active platform commission rate (`US-21` / `FR-38`).
