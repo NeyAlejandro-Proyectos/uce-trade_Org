@@ -3,8 +3,9 @@
 ## Environments, Buckets, and Endpoints (`us-east-1`)
 
 - **QA:**
-  - Bucket: `uce-trade-frontend-qa-7717`
-  - Website endpoint: `http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com`
+  - Bucket: `uce-trade-frontend-qa-9593`
+  - Website endpoint: `http://uce-trade-frontend-qa-9593.s3-website-us-east-1.amazonaws.com`
+  - Public Cloudflare HTTPS endpoint (via Nginx `api-gateway`): `https://app.ucetrade.me`
 - **Production:**
   - Bucket: `uce-trade-frontend-prod-7717`
   - Website endpoint: `http://uce-trade-frontend-prod-7717.s3-website-us-east-1.amazonaws.com`
@@ -26,5 +27,5 @@
 - As a result, S3 hosting is verified directly over the S3 static website HTTP endpoints (`http://<bucket>.s3-website-us-east-1.amazonaws.com`), while HTTPS delivery via CloudFront + OAC remains blocked by lab IAM restrictions.
 - **Impact of serving over HTTP only:**
   - **Secure Contexts & OIDC PKCE:** Browsers restrict `window.crypto.subtle` (required for OAuth2/OIDC Authorization Code + PKCE `S256` challenge generation) and PWA Service Worker registration to secure contexts (`https://` or `http://localhost`). Plain `http://` S3 website URLs cannot use `crypto.subtle` or Service Workers.
-  - **CORS & Cookies:** Cross-origin calls from the S3 website origin to an HTTPS backend/Keycloak require explicit CORS allow-listing for `http://<bucket>.s3-website-us-east-1.amazonaws.com`, and `Secure`-flagged cookies will not be sent over plain HTTP. Use CloudFront + OAC (in an unrestricted AWS account) or the Caddy HTTPS edge (`deploy/Caddyfile`) for full HTTPS / PKCE / PWA compliance.
+  - **CORS & Cookies:** Cross-origin calls from the S3 website origin to an HTTPS backend/Keycloak require explicit CORS allow-listing for `http://<bucket>.s3-website-us-east-1.amazonaws.com`, and `Secure`-flagged cookies will not be sent over plain HTTP. Use CloudFront + OAC (in an unrestricted AWS account) or the Cloudflare HTTPS edge (`app.<domain>` proxied by the Nginx api-gateway) for full HTTPS / PKCE / PWA compliance.
 

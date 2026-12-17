@@ -9,6 +9,7 @@ jobs:
   build-apk:
     name: Build Android APK (${{ github.ref_name == 'main' && 'prod' || 'qa' }})
     runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'main' && 'production' || 'qa' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,8 +30,8 @@ jobs:
         working-directory: frontend/web-app/shell
         env:
           VITE_APP_ENV: ${{ github.ref_name == 'main' && 'prod' || 'qa' }}
-          VITE_API_URL: https://44.216.126.72.nip.io
-          VITE_KEYCLOAK_URL: https://44.216.126.72.nip.io/auth
+          VITE_API_URL: ${{ vars.BASE_URL || 'https://api.ucetrade.me' }}
+          VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL || 'https://auth.ucetrade.me/auth' }}
           VITE_KEYCLOAK_REALM: uce-trade
           VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
         run: |
