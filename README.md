@@ -105,7 +105,7 @@ uce-trade_Org/
 
 - **Docker** & **Docker Compose** (v2.20+)
 - **Java JDK 21+** & **Maven 3.9+**
-- **Node.js 20 LTS+** & **npm 10+** (Turborepo runs from the monorepo root)
+- **Node.js 22 LTS+** & **npm 10+** (Turborepo runs from the monorepo root)
 
 ### 2. Clone the Repository
 
