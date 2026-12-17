@@ -37,7 +37,7 @@ jobs:
             done
           done
           test -d frontend/web-app/wasm-image-compressor
-          test -d backend/api-gateway
+          test -d infra/api-gateway
           test -f backend/uce-trade-api/pom.xml
           test -d backend/uce-trade-api/src/main/resources/graphql
           for mod in identity ventures catalog search interactions payments billing notifications analytics audit automation ai; do
