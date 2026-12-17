@@ -41,8 +41,8 @@ export function useCommissionSettings() {
         onError: (error) => {
             if (error instanceof ValidationError) {
                 const fieldMessage =
+                    error.fieldErrors.commissionPct ??
                     error.fieldErrors.commissionPercentage ??
-                    error.fieldErrors.percentage ??
                     error.message;
                 form.setError('commissionPercentage', { message: fieldMessage });
                 return;

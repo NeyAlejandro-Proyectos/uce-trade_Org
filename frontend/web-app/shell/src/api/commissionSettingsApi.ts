@@ -11,19 +11,11 @@ async function authHeaders(): Promise<Record<string, string>> {
     return keycloak.token ? { Authorization: `Bearer ${keycloak.token}` } : {};
 }
 
-function normalizeCommissionSettings(payload: Record<string, unknown>, fallbackPct = 10): CommissionSettings {
-    const raw =
-        payload.commissionPercentage ??
-        payload.commissionPct ??
-        payload.percentage ??
-        payload.rate ??
-        fallbackPct;
-    const pct = Number(raw);
-    return {
-        commissionPercentage: Number.isFinite(pct) ? Math.round(pct * 100) / 100 : fallbackPct,
-        updatedAt: typeof payload.updatedAt === 'string' ? payload.updatedAt : null,
-    };
-}
+// Exact CommissionResponse DTO returned by CommissionController (UT-98)
+type CommissionResponseDto = {
+    commissionPct: number | string;
+    updatedAt?: string | null;
+};
 
 async function throwCommissionError(response: Response, fallback: string): Promise<never> {
     const problem = await response.json().catch(() => ({}));
@@ -38,50 +30,41 @@ async function throwCommissionError(response: Response, fallback: string): Promi
     throw new Error(detail ?? fallback);
 }
 
-// GET /api/v1/admin/settings/commission (UT-136), with fallback to /api/v1/config/commission (API Spec §3.2)
+// GET /api/v1/config/commission (API Spec §3.2 / Postman / CommissionController)
 export async function getCommissionSettings(): Promise<CommissionSettings> {
-    const headers = await authHeaders();
-    let response = await fetch(`${API_URL}/api/v1/admin/settings/commission`, { headers });
-
-    if (response.status === 404) {
-        response = await fetch(`${API_URL}/api/v1/config/commission`, { headers });
-    }
+    const response = await fetch(`${API_URL}/api/v1/config/commission`, {
+        headers: await authHeaders(),
+    });
 
     if (!response.ok) {
         await throwCommissionError(response, 'Could not load commission settings.');
     }
 
-    const body = (await response.json()) as Record<string, unknown>;
-    return normalizeCommissionSettings(body);
+    const body = (await response.json()) as CommissionResponseDto;
+    const pct = Number(body.commissionPct);
+    return {
+        commissionPercentage: Number.isFinite(pct) ? Math.round(pct * 100) / 100 : 0,
+        updatedAt: typeof body.updatedAt === 'string' ? body.updatedAt : null,
+    };
 }
 
-// PUT /api/v1/admin/settings/commission (UT-136), with fallback to /api/v1/admin/config/commission (API Spec §3.2)
+// PUT /api/v1/admin/config/commission (API Spec §3.2 / Postman)
 export async function updateCommissionSettings(percentage: number): Promise<CommissionSettings> {
     const rounded = Math.round(percentage * 100) / 100;
-    const headers = { ...(await authHeaders()), 'Content-Type': 'application/json' };
-    const payload = JSON.stringify({
-        commissionPercentage: rounded,
-        percentage: rounded,
-    });
-
-    let response = await fetch(`${API_URL}/api/v1/admin/settings/commission`, {
+    const response = await fetch(`${API_URL}/api/v1/admin/config/commission`, {
         method: 'PUT',
-        headers,
-        body: payload,
+        headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ commissionPct: rounded }),
     });
-
-    if (response.status === 404) {
-        response = await fetch(`${API_URL}/api/v1/admin/config/commission`, {
-            method: 'PUT',
-            headers,
-            body: payload,
-        });
-    }
 
     if (!response.ok) {
         await throwCommissionError(response, 'Could not update commission settings. Try again.');
     }
 
-    const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-    return normalizeCommissionSettings(body, rounded);
+    const body = (await response.json().catch(() => ({}))) as Partial<CommissionResponseDto>;
+    const pct = body.commissionPct !== undefined ? Number(body.commissionPct) : rounded;
+    return {
+        commissionPercentage: Number.isFinite(pct) ? Math.round(pct * 100) / 100 : rounded,
+        updatedAt: typeof body.updatedAt === 'string' ? body.updatedAt : null,
+    };
 }
