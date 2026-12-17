@@ -12,7 +12,7 @@
   - **Web Application (`frontend/web-app/`):** Responsive **React 19 + Vite PWA** + TanStack Query + MUI + Tailwind CSS, packaged for Web, Desktop (**Tauri**), and Mobile (**Capacitor**) (`FR-36`), instrumented with **Sentry**. Organized into a **Module Federation Shell + 4 Micro-Frontends** (`shell`, `mf-marketplace`, `mf-chat`, `mf-seller`, `mf-admin` — `NFR-20`) following **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`, plus a client-side **WebAssembly** image compressor (`wasm-image-compressor` — `NFR-21`).
 - **Edge, Load Balancing & High Availability (`infra/api-gateway/` & `infra/`):**
   - **Cloudflare Edge & Load Balancing (Nginx / AWS ELB):** Handles DNS, WAF, DDoS protection, and HTTPS/TLS termination (`NFR-02`) on `ucetrade.me`, routing traffic across **at least 2 instances** of the backend modular monolith with active `/actuator/health` checks to guarantee **≥ 99% availability** (`NFR-13`, `NFR-24`).
-  - **API Gateway (`infra/api-gateway/`):** Nginx reverse proxy / API gateway single entry point handling routing, CORS, token forwarding, and load balancing across API replicas (`NFR-11`).
+- **API Gateway (`infra/api-gateway/`):** Nginx reverse proxy / API gateway single entry point handling routing, token forwarding, and load balancing across API replicas (`NFR-11`).
 - **Backend Modular Monolith (`backend/uce-trade-api/`):**
   - Single **Java 21 + Spring Boot 3** application organized into domain modules (`M1`–`M13`) under `src/main/java/ec/edu/uce/trade/` following **Hexagonal Architecture (Ports & Adapters)** with **MVC** REST controllers in `adapters/in/web/` (`TC-01`, `NFR-08`, `NFR-09`, `NFR-29`).
   - Exposes REST (`/api/v1/...`), GraphQL (`/graphql`, schemas in `src/main/resources/graphql/`), and **WebSocket + STOMP (`/ws`)** endpoints (`TC-03`, `NFR-04`, `UT-17`).
@@ -91,7 +91,7 @@ uce-trade_Org/
 │           └── main/resources/graphql/         # GraphQL schemas (UT-17)
 │
 └── infra/
-    ├── api-gateway/                            # Nginx API Gateway (routing, CORS, token forwarding, load balancing)
+    ├── api-gateway/                            # Nginx API Gateway (routing, token forwarding, load balancing)
     ├── docker-compose.yml                      # Base stack (PostgreSQL+pgvector, Mongo, Redis, RabbitMQ, Keycloak)
     ├── docker-compose.dev.yml                  # Local development overrides
     └── keycloak/realm-export.json              # Keycloak realm definitions
@@ -110,7 +110,7 @@ uce-trade_Org/
 ### 2. Clone the Repository
 
 ```bash
-git clone [https://github.com/NeyAlejandro-Proyectos/uce-trade_Org.git](https://github.com/NeyAlejandro-Proyectos/uce-trade_Org.git)
+git clone https://github.com/NeyAlejandro-Proyectos/uce-trade_Org.git
 cd uce-trade_Org
 ```
 
