@@ -1,10 +1,75 @@
 # shell (`frontend/web-app/shell`)
 
-Module Federation Host Application (routing, Keycloak OIDC auth, global layout and tokens).
+Module Federation **host application** of UCE Trade. It owns routing, Keycloak OIDC authentication, the global layout and the design tokens. The same React build runs on three platforms:
+
+| Platform | Technology | Folder |
+|---|---|---|
+| Web | React + Vite | `src/` |
+| Desktop (Windows) | Tauri 2 | `src-tauri/` |
+| Mobile (Android) | Capacitor | `android/` (added in UT-94) |
+
+## Tech stack
+
+- **React 19** + **TypeScript** + **Vite**
+- **MUI** (Material UI) with the institutional theme (`#0d2149`, `#efb034`, Nunito font)
+- **React Hook Form** + **Zod** for forms and validation
+- **Storybook** for documenting components in isolation
+- **Tauri 2** for the desktop installer
 
 ## Architecture
 
 Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
-- **View:** `src/components/` (`atoms/`, `molecules/`, `organisms/`, `templates/`) and `src/pages/`
-- **ViewModel:** `src/hooks/`
-- **Model:** `src/api/` and `src/model/`
+
+| Layer | Folder | Example |
+|---|---|---|
+| View | `src/components/`, `src/pages/` | `StudentSignUpForm`, `StudentSignUpPage` |
+| ViewModel | `src/hooks/` | `useStudentSignUp` |
+| Model | `src/api/`, `src/model/` | `authApi`, `studentSignUpSchema` |
+
+## Features implemented
+
+| Jira | Feature | Status |
+|---|---|---|
+| UT-86 | Student sign-up screen with `@uce.edu.ec` validation and account type selector | Done |
+| UT-86 | Connect the sign-up form to the register endpoint (UT-87) | PR #12 |
+| UT-95 | Desktop installer with Tauri | Done |
+| UT-94 | Android APK with Capacitor | PR #11 |
+| UT-88 | Client sign-up screen | To do |
+| UT-90 | Login and logout screens | To do |
+
+## Getting started
+
+Requirements: **Node.js 20+** (run `npm install` once from the repository root).
+
+```bash
+# Web (http://localhost:5173)
+npm run dev --workspace=@uce-trade/shell
+
+# Production build (output in dist/)
+npm run build --workspace=@uce-trade/shell
+
+# Storybook (http://localhost:6006)
+npm run storybook --workspace=@uce-trade/shell
+```
+
+Desktop and mobile instructions are in [`src-tauri/README.md`](src-tauri/README.md) and in the `android/` folder.
+
+## Folder structure
+
+```
+shell/
+├── .storybook/      # Storybook configuration
+├── src/
+│   ├── api/         # Model: HTTP calls to the API Gateway
+│   ├── components/  # View: atoms, molecules, organisms, templates
+│   ├── hooks/       # ViewModel: form state and presentation logic
+│   ├── model/       # Model: Zod schemas and TypeScript types
+│   ├── pages/       # View: route-level screens
+│   ├── storybook/   # Component stories
+│   ├── styles/      # MUI theme (theme.ts)
+│   ├── App.tsx
+│   └── main.tsx
+├── src-tauri/       # Desktop app (Tauri 2)
+├── index.html
+└── vite.config.ts
+```

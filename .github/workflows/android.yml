@@ -1,0 +1,46 @@
+name: Android APK
+
+on:
+  push:
+    branches: [test, main]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build Android APK (${{ github.ref_name == 'main' && 'prod' || 'qa' }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web and sync Android
+        working-directory: frontend/web-app/shell
+        env:
+          VITE_APP_ENV: ${{ github.ref_name == 'main' && 'prod' || 'qa' }}
+          VITE_API_URL: https://44.213.1.229.nip.io
+        run: |
+          npm run build
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: frontend/web-app/shell/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uce-trade-android-${{ github.ref_name == 'main' && 'prod' || 'qa' }}
+          path: frontend/web-app/shell/android/app/build/outputs/apk/debug/*.apk
