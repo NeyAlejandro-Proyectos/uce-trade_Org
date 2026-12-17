@@ -6,6 +6,7 @@ import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 import StudentSignUpPage from './pages/StudentSignUpPage';
+import StudentVenturesPage from './pages/StudentVenturesPage';
 import { useAuthBootstrap } from './hooks/useAuthBootstrap';
 import { useSessionStore } from './hooks/useSessionStore';
 import type { UserRole } from './model/session';
@@ -82,7 +83,7 @@ export default function App() {
                 path="/student/ventures"
                 element={
                     <RoleGuard allowedRoles={['UCE_STUDENT']}>
-                        <HomePage />
+                        <StudentVenturesPage onBack={() => navigate(defaultPath)} />
                     </RoleGuard>
                 }
             />

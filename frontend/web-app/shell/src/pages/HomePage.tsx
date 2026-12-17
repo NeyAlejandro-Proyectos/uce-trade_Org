@@ -20,6 +20,7 @@ export default function HomePage() {
                 user={user}
                 onLogout={logout}
                 onOpenProfile={() => navigate('/profile')}
+                onOpenVentures={user.role === 'UCE_STUDENT' ? () => navigate('/student/ventures') : undefined}
                 loggingOut={loggingOut}
             />
         </Box>
