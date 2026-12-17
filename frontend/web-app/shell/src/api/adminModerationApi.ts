@@ -66,14 +66,11 @@ async function throwModerationError(response: Response, fallback: string): Promi
     throw new Error(detail ?? fallback);
 }
 
-// GET /api/v1/admin/ventures/pending (API Spec §3.2 / Postman), with fallback to ?status=PENDING (UT-140)
+// GET /api/v1/admin/ventures/pending (API Spec §3.2 / Postman)
 export async function getPendingVentures(): Promise<PendingVenture[]> {
-    const headers = await authHeaders();
-    let response = await fetch(`${API_URL}/api/v1/admin/ventures/pending`, { headers });
-
-    if (response.status === 404) {
-        response = await fetch(`${API_URL}/api/v1/admin/ventures?status=PENDING`, { headers });
-    }
+    const response = await fetch(`${API_URL}/api/v1/admin/ventures/pending`, {
+        headers: await authHeaders(),
+    });
 
     if (!response.ok) {
         await throwModerationError(response, 'Could not load pending ventures.');

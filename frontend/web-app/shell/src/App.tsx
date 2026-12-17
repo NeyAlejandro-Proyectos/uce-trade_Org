@@ -1,33 +1,125 @@
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Box, CircularProgress } from '@mui/material';
-import StudentSignUpPage from './pages/StudentSignUpPage';
-import LoginPage from './pages/LoginPage';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
+import AdminPendingVenturesPage from './pages/AdminPendingVenturesPage';
+import AuthCallbackPage from './pages/AuthCallbackPage';
 import HomePage from './pages/HomePage';
-import { useSessionStore } from './hooks/useSessionStore';
+import LoginPage from './pages/LoginPage';
+import ProfilePage from './pages/ProfilePage';
+import StudentSignUpPage from './pages/StudentSignUpPage';
 import { useAuthBootstrap } from './hooks/useAuthBootstrap';
+import { useSessionStore } from './hooks/useSessionStore';
+import type { UserRole } from './model/session';
+import { getRoleHomePath } from './utils/roleRedirect';
 
-type Screen = 'login' | 'signup';
+type RoleGuardProps = {
+    allowedRoles: UserRole[];
+    children: ReactNode;
+};
+
+// UI-level route guard; server-side JWT role enforcement remains authoritative (US03-R2).
+function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
+    const user = useSessionStore((state) => state.user);
+    if (!user) {
+        return <Navigate to="/login" replace />;
+    }
+    if (!allowedRoles.includes(user.role)) {
+        return <Navigate to={getRoleHomePath(user.role)} replace />;
+    }
+    return <>{children}</>;
+}
 
 export default function App() {
-    // The signed-in user lives in the global Zustand store (UT-116)
+    const location = useLocation();
+    const navigate = useNavigate();
     const user = useSessionStore((state) => state.user);
-    const [screen, setScreen] = useState<Screen>('login');
+    const isAuthCallback = location.pathname === '/auth/callback';
 
-    // Waits for keycloak-js to process the return from the Keycloak login page (UT-24)
-    const { loading, error } = useAuthBootstrap();
+    // On /auth/callback, AuthCallbackPage owns the PKCE exchange and sync lifecycle (UT-133).
+    const { loading, error } = useAuthBootstrap(!isAuthCallback);
 
-    if (loading) {
+    if (!isAuthCallback && loading) {
         return (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
                 <CircularProgress />
             </Box>
         );
     }
-    if (user) {
-        return <HomePage />;
-    }
-    if (screen === 'signup') {
-        return <StudentSignUpPage onLogin={() => setScreen('login')} />;
-    }
-    return <LoginPage onSignUp={() => setScreen('signup')} sessionError={error} />;
+
+    const defaultPath = user ? getRoleHomePath(user.role) : '/login';
+
+    return (
+        <Routes>
+            <Route path="/auth/callback" element={<AuthCallbackPage />} />
+            <Route
+                path="/login"
+                element={
+                    user ? (
+                        <Navigate to={getRoleHomePath(user.role)} replace />
+                    ) : (
+                        <LoginPage onSignUp={() => navigate('/signup')} sessionError={error} />
+                    )
+                }
+            />
+            <Route
+                path="/signup"
+                element={
+                    user ? (
+                        <Navigate to={getRoleHomePath(user.role)} replace />
+                    ) : (
+                        <StudentSignUpPage onLogin={() => navigate('/login')} />
+                    )
+                }
+            />
+            <Route
+                path="/student/dashboard"
+                element={
+                    <RoleGuard allowedRoles={['UCE_STUDENT']}>
+                        <HomePage />
+                    </RoleGuard>
+                }
+            />
+            <Route
+                path="/student/ventures"
+                element={
+                    <RoleGuard allowedRoles={['UCE_STUDENT']}>
+                        <HomePage />
+                    </RoleGuard>
+                }
+            />
+            <Route
+                path="/home"
+                element={
+                    <RoleGuard allowedRoles={['UCE_CLIENT', 'UCE_STUDENT', 'UCE_ADMIN']}>
+                        <HomePage />
+                    </RoleGuard>
+                }
+            />
+            <Route
+                path="/admin/dashboard"
+                element={
+                    <RoleGuard allowedRoles={['UCE_ADMIN']}>
+                        <HomePage />
+                    </RoleGuard>
+                }
+            />
+            <Route
+                path="/admin/moderation"
+                element={
+                    <RoleGuard allowedRoles={['UCE_ADMIN']}>
+                        <AdminPendingVenturesPage onBack={() => navigate(defaultPath)} />
+                    </RoleGuard>
+                }
+            />
+            <Route
+                path="/profile"
+                element={
+                    <RoleGuard allowedRoles={['UCE_STUDENT', 'UCE_CLIENT', 'UCE_ADMIN']}>
+                        <ProfilePage onBack={() => navigate(defaultPath)} />
+                    </RoleGuard>
+                }
+            />
+            <Route path="*" element={<Navigate to={defaultPath} replace />} />
+        </Routes>
+    );
 }
