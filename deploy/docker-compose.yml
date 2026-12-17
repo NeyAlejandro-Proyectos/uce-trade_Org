@@ -43,6 +43,7 @@ services:
     environment:
       UPSTREAM_API_HOST: api
       UPSTREAM_API_HOST_2: api-2
+      HOST_SUFFIX: ${HOST_SUFFIX:-}
     mem_limit: 256m
     depends_on: [api, api-2, landing, keycloak, n8n]
     networks: [internal]
@@ -61,7 +62,7 @@ services:
       KC_HTTP_RELATIVE_PATH: /auth
       # Public URL: the token issuer is always https://auth.<domain>/auth, even when the API calls
       # Keycloak through the internal network (keycloak:8080). Fixes the 500 on logout (UT-135).
-      KC_HOSTNAME: https://auth.${DOMAIN}/auth
+      KC_HOSTNAME: https://auth${HOST_SUFFIX:-}.${DOMAIN}/auth
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: ${POSTGRES_USER}
@@ -209,4 +210,3 @@ volumes:
   pg_data:
   mongo_data:
   n8n_data:
-
