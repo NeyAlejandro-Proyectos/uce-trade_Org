@@ -100,14 +100,11 @@ async function throwApiError(response: Response, defaultMessage: string): Promis
     throw new Error(detail ?? defaultMessage);
 }
 
-// GET /api/v1/ventures/me (API Spec §3.2 / Postman), with fallback to /api/v1/ventures/my (UT-98)
+// GET /api/v1/ventures/me (API Spec §3.2 / Postman)
 export async function getMyVentures(): Promise<Venture[]> {
-    const headers = await authHeaders();
-    let response = await fetch(`${API_URL}/api/v1/ventures/me`, { headers });
-
-    if (response.status === 404) {
-        response = await fetch(`${API_URL}/api/v1/ventures/my`, { headers });
-    }
+    const response = await fetch(`${API_URL}/api/v1/ventures/me`, {
+        headers: await authHeaders(),
+    });
 
     if (!response.ok) {
         await throwApiError(response, 'Could not load your ventures.');
