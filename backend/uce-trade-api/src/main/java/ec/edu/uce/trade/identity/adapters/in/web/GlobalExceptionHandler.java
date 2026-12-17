@@ -16,10 +16,15 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex,
@@ -89,6 +94,29 @@ public class GlobalExceptionHandler {
                 "Conflict",
                 ex.getMessage(),
                 "CONFLICT",
+                request
+        );
+    }
+
+    // Last-resort handler (UT-135): any unexpected exception becomes an RFC 7807 500 without
+    // exposing internal details. Security and framework errors keep their own status.
+    @ExceptionHandler(Exception.class)
+    public ProblemDetail handleUnexpected(Exception ex, HttpServletRequest request) throws Exception {
+        if (ex instanceof AuthenticationException || ex instanceof AccessDeniedException) {
+            throw ex;
+        }
+        if (ex instanceof ErrorResponse errorResponse) {
+            ProblemDetail problem = errorResponse.getBody();
+            problem.setInstance(URI.create(request.getRequestURI()));
+            return problem;
+        }
+
+        log.error("Unhandled exception on {} {}", request.getMethod(), request.getRequestURI(), ex);
+        return buildProblemDetail(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Internal Server Error",
+                "An unexpected error occurred. Please try again later.",
+                "INTERNAL_ERROR",
                 request
         );
     }

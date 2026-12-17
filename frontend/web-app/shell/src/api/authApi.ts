@@ -73,10 +73,13 @@ export async function registerClient(data: ClientSignUp): Promise<void> {
 // ---------------------------------------------------------------------------
 
 // Sends the user to the Keycloak login page with the email already filled in
-// (OIDC login_hint). Keycloak redirects back with a one-time code that
-// initKeycloak() exchanges for the tokens.
+// (OIDC login_hint). Keycloak redirects back to /auth/callback with a one-time
+// code that initKeycloak() exchanges for tokens via PKCE (UT-24, UT-133).
 export async function login(email: string): Promise<void> {
-    await keycloak.login({ loginHint: email.trim().toLowerCase() });
+    await keycloak.login({
+        loginHint: email.trim().toLowerCase(),
+        redirectUri: `${window.location.origin}/auth/callback`,
+    });
 }
 
 type SyncUserResponse = {
