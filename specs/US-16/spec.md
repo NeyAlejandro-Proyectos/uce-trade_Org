@@ -26,12 +26,12 @@ As an **admin**, I want to **approve or reject pending ventures**, so that **onl
 - **Then** the API returns the list of ventures with status `PENDING` (`200 OK`).
 
 ### AC2: Approve a pending venture (`FR-06`)
-- **Given** an authenticated admin approves a venture in `PENDING` status
+- **Given** an authenticated admin approves a venture in `PENDING` status (via `PATCH` or `POST` moderation endpoint)
 - **When** the approve action succeeds
 - **Then** the venture status changes to `APPROVED` (`200 OK`), audit fields are updated, and the venture is eligible for public listing.
 
 ### AC3: Reject a pending venture (`FR-07`)
-- **Given** an authenticated admin rejects a venture in `PENDING` status
+- **Given** an authenticated admin rejects a venture in `PENDING` status (via `PATCH` or `POST` moderation endpoint)
 - **When** the reject action succeeds
 - **Then** the venture status changes to `REJECTED` (`200 OK`) with any provided rejection reason recorded, and it is not published as approved.
 
