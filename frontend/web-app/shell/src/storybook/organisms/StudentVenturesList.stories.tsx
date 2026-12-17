@@ -10,6 +10,7 @@ type Story = StoryObj<typeof meta>;
 const sampleVentures: Venture[] = [
     {
         id: 'v-1',
+        categoryId: '3c99a12b-44d1-4e8a-9123-abcdef123456',
         title: 'Custom Brand Identity & Logo Pack',
         description: 'Logo design, color palette, and social media kit for student startups.',
         category: 'Design',
@@ -20,6 +21,7 @@ const sampleVentures: Venture[] = [
     },
     {
         id: 'v-2',
+        categoryId: '4d88b23c-55e2-4f9b-8234-bcdef1234567',
         title: 'Full-Stack React & Spring Boot Mentoring',
         description: 'One-on-one code review and architecture mentoring sessions for university projects.',
         category: 'Software & Tech',
@@ -30,6 +32,7 @@ const sampleVentures: Venture[] = [
     },
     {
         id: 'v-3',
+        categoryId: '6f66d45e-7704-4b1d-a456-def123456789',
         title: 'Event Photography Session',
         description: 'Two-hour campus event photography with edited digital delivery.',
         category: 'Photography & Video',

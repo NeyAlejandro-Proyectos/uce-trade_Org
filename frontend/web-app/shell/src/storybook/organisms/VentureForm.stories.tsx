@@ -4,8 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import VentureForm from '../../components/organisms/VentureForm';
 import {
     calculateCommissionPreview,
-    FALLBACK_VENTURE_CATEGORIES,
     parsePriceInput,
+    VENTURE_CATEGORIES,
     ventureSchema,
     type VentureFormValues,
 } from '../../model/venture';
@@ -34,7 +34,7 @@ function VentureFormDemo({
         <VentureForm
             mode={mode}
             form={form}
-            categories={FALLBACK_VENTURE_CATEGORIES}
+            categories={VENTURE_CATEGORIES}
             commissionPreview={preview}
             isSaving={isSaving}
             onSubmit={form.handleSubmit(() => {})}
@@ -49,7 +49,7 @@ export const CreateNew: Story = {
             mode="create"
             defaultValues={{
                 title: '',
-                category: 'Design',
+                categoryId: VENTURE_CATEGORIES[0].id,
                 price: '30.00',
                 description: '',
             }}
@@ -63,7 +63,7 @@ export const EditExisting: Story = {
             mode="edit"
             defaultValues={{
                 title: 'Custom Brand Identity & Logo Pack',
-                category: 'Design',
+                categoryId: VENTURE_CATEGORIES[0].id,
                 price: '30.00',
                 description: 'Logo design, institutional color palette, and social media kit for small businesses.',
             }}
@@ -78,7 +78,7 @@ export const SavingState: Story = {
             isSaving
             defaultValues={{
                 title: 'Calculus & Linear Algebra Tutoring',
-                category: 'Academic Tutoring',
+                categoryId: VENTURE_CATEGORIES[2].id,
                 price: '15.00',
                 description: 'Personalized 90-minute tutoring sessions with practice exercises and exam prep.',
             }}

@@ -5,8 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     calculateCommissionPreview,
     DEFAULT_COMMISSION_PCT,
-    FALLBACK_VENTURE_CATEGORIES,
     parsePriceInput,
+    VENTURE_CATEGORIES,
     ventureSchema,
     type Venture,
     type VentureFormValues,
@@ -17,7 +17,6 @@ import {
     ForbiddenError,
     getCommissionPercentage,
     getMyVentures,
-    getVentureCategories,
     NotFoundError,
     updateVenture,
 } from '../api/ventureApi';
@@ -26,7 +25,6 @@ import { useSessionStore } from './useSessionStore';
 
 const VENTURES_QUERY_KEY = ['ventures', 'me'] as const;
 const COMMISSION_QUERY_KEY = ['config', 'commission'] as const;
-const CATEGORIES_QUERY_KEY = ['categories'] as const;
 
 function cacheKeyForUser(userId?: string): string {
     return `uce-trade:ventures-cache:${userId ?? 'anonymous'}`;
@@ -51,16 +49,16 @@ function writeCachedSnapshot(userId: string | undefined, ventures: Venture[]): v
     }
 }
 
-const emptyFormValues = (defaultCategory = ''): VentureFormValues => ({
+const emptyFormValues = (): VentureFormValues => ({
     title: '',
-    category: defaultCategory,
+    categoryId: VENTURE_CATEGORIES[0].id,
     price: '',
     description: '',
 });
 
 const ventureToFormValues = (venture: Venture): VentureFormValues => ({
     title: venture.title,
-    category: venture.category,
+    categoryId: venture.categoryId,
     price: venture.price.toFixed(2),
     description: venture.description,
 });
@@ -98,18 +96,11 @@ export function useStudentVentures() {
         retry: 1,
     });
 
-    const categoriesQuery = useQuery({
-        queryKey: CATEGORIES_QUERY_KEY,
-        queryFn: getVentureCategories,
-        staleTime: 5 * 60 * 1000,
-    });
-
-    const categories = categoriesQuery.data ?? FALLBACK_VENTURE_CATEGORIES;
     const commissionPct = commissionQuery.data ?? DEFAULT_COMMISSION_PCT;
 
     const form = useForm<VentureFormValues>({
         resolver: zodResolver(ventureSchema),
-        defaultValues: emptyFormValues(categories[0]?.name ?? 'Design'),
+        defaultValues: emptyFormValues(),
     });
 
     const watchedPrice = form.watch('price');
@@ -126,9 +117,7 @@ export function useStudentVentures() {
                 return;
             }
             entries.forEach(([field, message]) => {
-                if (field === 'categoryId') {
-                    form.setError('category', { message });
-                } else if (field in emptyFormValues()) {
+                if (field in emptyFormValues()) {
                     form.setError(field as keyof VentureFormValues, { message });
                 } else {
                     form.setError('root', { message });
@@ -151,7 +140,7 @@ export function useStudentVentures() {
     const queryKey = [...VENTURES_QUERY_KEY, user?.id ?? 'anonymous'] as const;
 
     const createMutation = useMutation({
-        mutationFn: (values: VentureFormValues) => createVenture(values, categories, commissionPct),
+        mutationFn: (values: VentureFormValues) => createVenture(values, commissionPct),
         onSuccess: (created) => {
             const next = [created, ...(venturesQuery.data ?? [])];
             queryClient.setQueryData(queryKey, next);
@@ -165,7 +154,7 @@ export function useStudentVentures() {
 
     const updateMutation = useMutation({
         mutationFn: ({ id, values }: { id: string; values: VentureFormValues }) =>
-            updateVenture(id, values, categories, commissionPct),
+            updateVenture(id, values, commissionPct),
         onSuccess: (updated) => {
             const next = (venturesQuery.data ?? []).map((item) => (item.id === updated.id ? updated : item));
             queryClient.setQueryData(queryKey, next);
@@ -200,7 +189,7 @@ export function useStudentVentures() {
         setFeedbackMessage(null);
         setActionError(null);
         setEditingVenture(null);
-        form.reset(emptyFormValues(categories[0]?.name ?? 'Design'));
+        form.reset(emptyFormValues());
         setMode('create');
     };
 
@@ -258,7 +247,7 @@ export function useStudentVentures() {
             void venturesQuery.refetch();
             void commissionQuery.refetch();
         },
-        categories,
+        categories: VENTURE_CATEGORIES,
         commissionPct,
         isUsingFallbackCommission: commissionQuery.isError,
         commissionPreview,

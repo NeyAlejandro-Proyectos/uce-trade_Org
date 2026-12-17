@@ -28,7 +28,7 @@ export default function VentureForm({
     onCancel,
 }: Props) {
     const rootError = form.formState.errors.root?.message;
-    const categoryError = form.formState.errors.category?.message;
+    const categoryError = form.formState.errors.categoryId?.message;
 
     return (
         <Box component="form" noValidate onSubmit={onSubmit}>
@@ -60,7 +60,7 @@ export default function VentureForm({
                         </InputLabel>
                         <Controller
                             control={form.control}
-                            name="category"
+                            name="categoryId"
                             render={({ field }) => (
                                 <TextField
                                     {...field}
@@ -72,7 +72,7 @@ export default function VentureForm({
                                     helperText={categoryError ?? 'Select the category that best matches your service'}
                                 >
                                     {categories.map((cat) => (
-                                        <MenuItem key={cat.id} value={cat.name}>
+                                        <MenuItem key={cat.id} value={cat.id}>
                                             {cat.name}
                                         </MenuItem>
                                     ))}

@@ -1,25 +1,17 @@
 import { Box } from '@mui/material';
+import { useNavigate } from 'react-router';
 import UserMenu from '../components/organisms/UserMenu';
 import { useSessionStore } from '../hooks/useSessionStore';
 import { useLogout } from '../hooks/useLogout';
-import { useState } from 'react';
-import ProfilePage from './ProfilePage';
-import StudentVenturesPage from './StudentVenturesPage';
 
-// Placeholder home shown after login until the marketplace screens exist
+// Placeholder home shown after login until the role-specific micro-frontends are mounted
 export default function HomePage() {
+    const navigate = useNavigate();
     const user = useSessionStore((state) => state.user);
     const { logout, loggingOut } = useLogout();
-    const [activeView, setActiveView] = useState<'menu' | 'profile' | 'ventures'>('menu');
 
     if (!user) {
         return null;
-    }
-    if (activeView === 'profile') {
-        return <ProfilePage onBack={() => setActiveView('menu')} />;
-    }
-    if (activeView === 'ventures' && user.role === 'UCE_STUDENT') {
-        return <StudentVenturesPage onBack={() => setActiveView('menu')} />;
     }
 
     return (
@@ -27,8 +19,8 @@ export default function HomePage() {
             <UserMenu
                 user={user}
                 onLogout={logout}
-                onOpenProfile={() => setActiveView('profile')}
-                onOpenVentures={user.role === 'UCE_STUDENT' ? () => setActiveView('ventures') : undefined}
+                onOpenProfile={() => navigate('/profile')}
+                onOpenVentures={user.role === 'UCE_STUDENT' ? () => navigate('/student/ventures') : undefined}
                 loggingOut={loggingOut}
             />
         </Box>

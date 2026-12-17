@@ -409,4 +409,22 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
+
+    @Test
+    void unexpectedErrorReturns500Rfc7807InsteadOf401() throws Exception {
+        doThrow(new IllegalStateException("Keycloak is unreachable"))
+                .when(identityProviderPort).logout(any(), any(), any());
+
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .with(jwt()
+                                .jwt(builder -> builder
+                                        .jti("jti-error-1")
+                                        .subject("kc-client-error")
+                                        .claim("sid", "sid-error-1")
+                                        .claim("realm_access", Map.of("roles", List.of("UCE_CLIENT"))))))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.detail").value("An unexpected error occurred. Please try again later."));
+    }
 }
