@@ -15,7 +15,7 @@ As an **admin**, I want to **approve or reject pending ventures**, so that **onl
 1. Only authenticated users with the Admin role (`UCE Admin` / admin authority) can list pending ventures and approve or reject them (`FR-06`, `FR-07`).
 2. Non-admin users (`UCE_STUDENT`, `UCE_CLIENT`, or unauthenticated callers) cannot access admin moderation endpoints (`403` / `401` `ProblemDetail`).
 3. Approving a `PENDING` venture transitions its status to `APPROVED` so it can be published/visible to buyers (`FR-06`).
-4. Rejecting a `PENDING` venture transitions its status to `REJECTED` (recording rejection reason if provided/required) so invalid ventures are not published (`FR-07`).
+4. Rejecting a `PENDING` venture transitions its status to `REJECTED` (recording an optional rejection reason if provided) so invalid ventures are not published (`FR-07`).
 5. Moderation actions record audit metadata (who moderated and when, per `NFR-05`).
 
 ## Acceptance Criteria (Given / When / Then)
@@ -26,12 +26,12 @@ As an **admin**, I want to **approve or reject pending ventures**, so that **onl
 - **Then** the API returns the list of ventures with status `PENDING` (`200 OK`).
 
 ### AC2: Approve a pending venture (`FR-06`)
-- **Given** an authenticated admin approves a venture in `PENDING` status
+- **Given** an authenticated admin approves a venture in `PENDING` status (via `PATCH /api/v1/admin/ventures/{id}/status`)
 - **When** the approve action succeeds
 - **Then** the venture status changes to `APPROVED` (`200 OK`), audit fields are updated, and the venture is eligible for public listing.
 
 ### AC3: Reject a pending venture (`FR-07`)
-- **Given** an authenticated admin rejects a venture in `PENDING` status
+- **Given** an authenticated admin rejects a venture in `PENDING` status (via `PATCH /api/v1/admin/ventures/{id}/status`)
 - **When** the reject action succeeds
 - **Then** the venture status changes to `REJECTED` (`200 OK`) with any provided rejection reason recorded, and it is not published as approved.
 
