@@ -1,7 +1,7 @@
 {
   "realm": "uce-trade",
   "enabled": true,
-  "registrationAllowed": true,
+  "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "roles": {
     "realm": [
@@ -18,5 +18,39 @@
         "description": "External Client / Buyer (FR-01, FR-03)"
       }
     ]
-  }
+  },
+  "clients": [
+    {
+      "clientId": "uce-trade-web",
+      "name": "UCE Trade shell (web, desktop and mobile)",
+      "description": "Public OIDC client used by the React shell with Authorization Code + PKCE (UT-24, NFR-01)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com/*",
+        "https://app.44.216.126.72.nip.io/*",
+        "http://tauri.localhost/*",
+        "https://tauri.localhost/*",
+        "https://localhost/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com",
+        "https://app.44.216.126.72.nip.io",
+        "http://tauri.localhost",
+        "https://tauri.localhost",
+        "https://localhost"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*##http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com/*"
+      }
+    }
+  ]
 }

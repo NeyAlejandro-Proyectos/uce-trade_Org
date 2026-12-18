@@ -16,11 +16,19 @@
 	handle /auth/* {
 		reverse_proxy keycloak:8080
 	}
-	handle {
-		reverse_proxy webapp:80
+	redir /n8n /n8n/ 308
+	handle /n8n/* {
+		reverse_proxy n8n:5678 {
+			flush_interval -1
+		}
 	}
 }
 
 landing.{$DOMAIN} {
 	reverse_proxy landing:80
+}
+app.{$DOMAIN} {
+	reverse_proxy http://{$FRONTEND_S3_HOST} {
+		header_up Host {$FRONTEND_S3_HOST}
+	}
 }

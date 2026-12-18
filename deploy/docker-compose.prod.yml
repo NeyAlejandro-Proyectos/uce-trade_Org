@@ -4,6 +4,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       KEYCLOAK_ISSUER_URI: https://${DOMAIN}/auth/realms/uce-trade
-  webapp:
+  api-2:
     environment:
-      APP_ENV: prod
+      SPRING_PROFILES_ACTIVE: prod
+      KEYCLOAK_ISSUER_URI: https://${DOMAIN}/auth/realms/uce-trade

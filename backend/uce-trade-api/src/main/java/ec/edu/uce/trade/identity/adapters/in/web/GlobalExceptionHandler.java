@@ -2,6 +2,7 @@ package ec.edu.uce.trade.identity.adapters.in.web;
 
 import ec.edu.uce.trade.identity.domain.DuplicateEmailException;
 import ec.edu.uce.trade.identity.domain.IdentityValidationException;
+import ec.edu.uce.trade.identity.domain.UserNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
@@ -14,6 +15,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -54,6 +56,28 @@ public class GlobalExceptionHandler {
                 "Validation Error",
                 detail,
                 "VALIDATION_ERROR",
+                request
+        );
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        return buildProblemDetail(
+                HttpStatus.BAD_REQUEST,
+                "Validation Error",
+                "Invalid value for parameter '" + ex.getName() + "'",
+                "VALIDATION_ERROR",
+                request
+        );
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ProblemDetail handleUserNotFound(UserNotFoundException ex, HttpServletRequest request) {
+        return buildProblemDetail(
+                HttpStatus.NOT_FOUND,
+                "Not Found",
+                ex.getMessage(),
+                "NOT_FOUND",
                 request
         );
     }

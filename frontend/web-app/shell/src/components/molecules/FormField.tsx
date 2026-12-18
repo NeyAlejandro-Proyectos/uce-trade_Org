@@ -8,9 +8,11 @@ type Props<T extends FieldValues> = {
     type?: string;
     placeholder?: string;
     hint?: string;
+    multiline?: boolean;
+    rows?: number;
 };
 
-export default function FormField<T extends FieldValues>({ form, name, label, type = 'text', placeholder, hint }: Props<T>) {
+export default function FormField<T extends FieldValues>({ form, name, label, type = 'text', placeholder, hint, multiline, rows }: Props<T>) {
     const { ref, ...rest } = form.register(name);
     const error = form.formState.errors[name];
 
@@ -23,6 +25,8 @@ export default function FormField<T extends FieldValues>({ form, name, label, ty
             inputRef={ref}
             error={!!error}
             helperText={(error?.message as string | undefined) ?? hint}
+            multiline={multiline}
+            rows={rows}
         />
     );
 }
