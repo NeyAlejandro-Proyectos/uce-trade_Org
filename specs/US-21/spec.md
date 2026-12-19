@@ -12,7 +12,7 @@
 As an **admin**, I want to **configure the platform commission percentage**, so that **the business model can be adjusted**.
 
 ## Business Rules
-1. Only authenticated users with the Admin role (`UCE Admin` / admin authority) can read or update the platform commission configuration (`FR-38`).
+1. Only authenticated users with the Admin role (UCE Admin / admin authority) can update the platform commission configuration (FR-38). Authenticated students (UCE_STUDENT) can read the active commission percentage via GET /api/v1/config/commission for the venture form preview (FR-37, US-05).
 2. Non-admin users (`UCE_STUDENT`, `UCE_CLIENT`, or unauthenticated callers) cannot modify the commission percentage (`403` / `401` `ProblemDetail`).
 3. The commission percentage must be within `[0, 100]` (inclusive, e.g., `0%` to `100%`); values outside this range must be rejected with `400 VALIDATION_ERROR` (`ProblemDetail`).
 4. Updating the platform commission applies to **new ventures** (and commission previews in `US-05`) and **new purchases** going forward, without retroactively altering historical completed transactions.
