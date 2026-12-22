@@ -1,44 +1,40 @@
-name: CD
+name: Reusable - deploy stack
+# UT-176: shared deploy steps. Called by deploy-qa.yml (test -> QA) and deploy-prod.yml (main -> production).
 
-# UT-102: test -> QA, main -> production. Backend/landing on EC2; web-app built with VITE_API_URL and synced to S3.
 on:
-  push:
-    branches: [test, main]
-  workflow_dispatch:
-
-concurrency:
-  group: cd-${{ github.ref_name }}
-  cancel-in-progress: false
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment name (qa or production)
+        required: true
+        type: string
+      env_short:
+        description: Short environment name used in image tags and compose overrides (qa or prod)
+        required: true
+        type: string
+      s3_bucket:
+        description: S3 bucket that hosts the web app for this environment
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   context:
-    name: Resolve environment
+    name: Resolve image tag
     runs-on: ubuntu-latest
     outputs:
-      env_name: ${{ steps.ctx.outputs.env_name }}
-      env_short: ${{ steps.ctx.outputs.env_short }}
+      env_name: ${{ inputs.environment }}
+      env_short: ${{ inputs.env_short }}
       tag: ${{ steps.ctx.outputs.tag }}
-      s3_bucket: ${{ steps.ctx.outputs.s3_bucket }}
+      s3_bucket: ${{ inputs.s3_bucket }}
     steps:
       - id: ctx
         env:
-          REF_NAME: ${{ github.ref_name }}
+          ENV_SHORT: ${{ inputs.env_short }}
           SHA: ${{ github.sha }}
-        run: |
-          if [ "$REF_NAME" = "main" ]; then
-            echo "env_name=production" >> "$GITHUB_OUTPUT"
-            echo "env_short=prod" >> "$GITHUB_OUTPUT"
-            echo "tag=prod-${SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "s3_bucket=uce-trade-frontend-prod-7717" >> "$GITHUB_OUTPUT"
-          else
-            echo "env_name=qa" >> "$GITHUB_OUTPUT"
-            echo "env_short=qa" >> "$GITHUB_OUTPUT"
-            echo "tag=qa-${SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "s3_bucket=uce-trade-frontend-qa-9593" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "tag=${ENV_SHORT}-${SHA::7}" >> "$GITHUB_OUTPUT"
 
   build-push:
     name: Build & push ${{ matrix.image }}
