@@ -1,45 +1,50 @@
-name: Desktop installer
+name: Reusable - Desktop installer
+# UT-176: called by deploy-qa.yml (test -> QA) and deploy-prod.yml (main -> production).
 
 on:
-  push:
-    branches: [test, main]
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment name (qa or production)
+        required: true
+        type: string
+      env_short:
+        description: Short environment name (qa or prod)
+        required: true
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   build-windows:
-    name: Build Windows installer (${{ github.ref_name == 'main' && 'prod' || 'qa' }})
+    name: Build Windows installer (${{ inputs.env_short }})
     runs-on: windows-latest
-    environment: ${{ github.ref_name == 'main' && 'production' || 'qa' }}
+    environment: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
       - uses: dtolnay/rust-toolchain@stable
-
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: frontend/web-app/shell/src-tauri
-
       - name: Install dependencies
         run: npm ci
-
       - name: Build installer
         working-directory: frontend/web-app/shell
         env:
-          VITE_APP_ENV: ${{ github.ref_name == 'main' && 'prod' || 'qa' }}
+          VITE_APP_ENV: ${{ inputs.env_short }}
           VITE_API_URL: ${{ vars.BASE_URL || 'https://api.ucetrade.me' }}
           VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL || 'https://auth.ucetrade.me/auth' }}
           VITE_KEYCLOAK_REALM: uce-trade
           VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
         run: npx tauri build
-
       - uses: actions/upload-artifact@v4
         with:
-          name: uce-trade-desktop-${{ github.ref_name == 'main' && 'prod' || 'qa' }}
+          name: uce-trade-desktop-${{ inputs.env_short }}
           path: |
             frontend/web-app/shell/src-tauri/target/release/bundle/msi/*.msi
             frontend/web-app/shell/src-tauri/target/release/bundle/nsis/*.exe

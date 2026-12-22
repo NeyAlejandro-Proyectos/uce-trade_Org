@@ -1,0 +1,33 @@
+name: Deploy Production
+# UT-176: main branch -> production environment only (stack, web, Android APK and desktop installer).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/reusable-deploy.yml
+    with:
+      environment: production
+      env_short: prod
+      s3_bucket: uce-trade-frontend-prod-4598
+    secrets: inherit
+
+  android:
+    uses: ./.github/workflows/reusable-android.yml
+    with:
+      environment: production
+      env_short: prod
+    secrets: inherit
+
+  desktop:
+    uses: ./.github/workflows/reusable-desktop.yml
+    with:
+      environment: production
+      env_short: prod
