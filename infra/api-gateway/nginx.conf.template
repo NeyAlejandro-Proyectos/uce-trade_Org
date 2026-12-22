@@ -2,6 +2,7 @@
 # Cloudflare terminates HTTPS and forwards the traffic to this server on port 80.
 # ${DOMAIN}, ${FRONTEND_S3_HOST}, ${UPSTREAM_API_HOST} and ${UPSTREAM_API_HOST_2}
 # are replaced at container start (values come from the .env file).
+# ${HOST_SUFFIX} is empty in QA (api.<domain>) and '-prod' in production (api-prod.<domain>).
 
 # Keep the original protocol sent by Cloudflare (https); fall back to the local one.
 map $http_x_forwarded_proto $forwarded_proto {
@@ -29,7 +30,7 @@ server {
 # api.<domain> -> backend, load balanced between api and api-2
 server {
     listen 80;
-    server_name api.${DOMAIN};
+    server_name api${HOST_SUFFIX}.${DOMAIN};
 
     # Only these paths are public; Actuator exposes only the health endpoint (used by the smoke test).
     location ~ ^/(api/|graphql$|actuator/health$) {
@@ -65,7 +66,7 @@ server {
 # auth.<domain> -> Keycloak (served under /auth)
 server {
     listen 80;
-    server_name auth.${DOMAIN};
+    server_name auth${HOST_SUFFIX}.${DOMAIN};
 
     location / {
         proxy_pass http://keycloak:8080;
@@ -84,7 +85,7 @@ server {
 # n8n.<domain> -> n8n
 server {
     listen 80;
-    server_name n8n.${DOMAIN};
+    server_name n8n${HOST_SUFFIX}.${DOMAIN};
 
     location / {
         proxy_pass http://n8n:5678;
@@ -103,7 +104,7 @@ server {
 # landing.<domain> -> landing page
 server {
     listen 80;
-    server_name landing.${DOMAIN};
+    server_name landing${HOST_SUFFIX}.${DOMAIN};
 
     location / {
         proxy_pass http://landing:80;
@@ -117,7 +118,7 @@ server {
 # app.<domain> -> web app hosted on the S3 website endpoint
 server {
     listen 80;
-    server_name app.${DOMAIN};
+    server_name app${HOST_SUFFIX}.${DOMAIN};
 
     # Docker DNS; resolving at request time avoids caching an old S3 IP.
     resolver 127.0.0.11 valid=30s;

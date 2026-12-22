@@ -32,7 +32,7 @@ jobs:
             echo "env_name=production" >> "$GITHUB_OUTPUT"
             echo "env_short=prod" >> "$GITHUB_OUTPUT"
             echo "tag=prod-${SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "s3_bucket=uce-trade-frontend-prod-7717" >> "$GITHUB_OUTPUT"
+            echo "s3_bucket=uce-trade-frontend-prod-4598" >> "$GITHUB_OUTPUT"
           else
             echo "env_name=qa" >> "$GITHUB_OUTPUT"
             echo "env_short=qa" >> "$GITHUB_OUTPUT"
