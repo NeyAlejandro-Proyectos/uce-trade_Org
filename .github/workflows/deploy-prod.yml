@@ -31,3 +31,4 @@ jobs:
     with:
       environment: production
       env_short: prod
+    secrets: inherit
