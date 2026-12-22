@@ -43,6 +43,7 @@ services:
     environment:
       UPSTREAM_API_HOST: api
       UPSTREAM_API_HOST_2: api-2
+      COURSE_HOST: ${COURSE_HOST:-course-host.invalid}
     mem_limit: 256m
     depends_on: [api, api-2, landing, keycloak, n8n]
     networks: [internal]
