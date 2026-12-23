@@ -39,7 +39,8 @@
         "https://tauri.localhost/*",
         "https://localhost/*",
         "https://grupo7qa.programacionwebuce.net/*",
-        "https://grupo7prod.programacionwebuce.net/*"
+        "https://grupo7prod.programacionwebuce.net/*",
+        "ec.edu.uce.trade://auth/callback"
       ],
       "webOrigins": [
         "http://localhost:5173",
