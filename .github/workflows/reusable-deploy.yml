@@ -187,6 +187,7 @@ jobs:
              docker compose -f docker-compose.yml -f docker-compose.$ENV_SHORT.yml pull && \
              docker compose -f docker-compose.yml -f docker-compose.$ENV_SHORT.yml up -d --remove-orphans"
 
+
   smoke-test:
     name: Smoke test ${{ needs.context.outputs.env_name }}
     needs: [context, deploy]
@@ -194,14 +195,18 @@ jobs:
     environment: ${{ needs.context.outputs.env_name }}
     steps:
       - name: Check backend health and S3 frontend endpoints
+        # UT-172: call the server directly (Host header) so the check does not depend on the
+        # instructor's Cloudflare rules (country filter), which block GitHub runners outside Ecuador.
         env:
           BASE_URL: ${{ vars.BASE_URL }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           S3_BUCKET: ${{ needs.context.outputs.s3_bucket }}
         run: |
+          host="${BASE_URL#*://}"; host="${host%%/*}"
           ok=0
           for attempt in 1 2 3 4 5 6; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/actuator/health" || true)
-            echo "/actuator/health -> $code (attempt $attempt)"
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $host" "http://$DEPLOY_HOST/actuator/health" || true)
+            echo "/actuator/health ($host via $DEPLOY_HOST) -> $code (attempt $attempt)"
             if [ "$code" = "200" ]; then ok=1; break; fi
             sleep 10
           done
@@ -209,5 +214,4 @@ jobs:
 
           s3_code=$(curl -s -o /dev/null -w '%{http_code}' "http://${S3_BUCKET}.s3-website-us-east-1.amazonaws.com/" || true)
           echo "S3 endpoint -> $s3_code"
-          [ "$s3_code" = "200" ] || { echo "Smoke test failed for S3 website endpoint"; exit 1; 
-          }
+          [ "$s3_code" = "200" ] || { echo "Smoke test failed for S3 website endpoint"; exit 1; }

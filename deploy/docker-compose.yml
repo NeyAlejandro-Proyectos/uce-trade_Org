@@ -62,7 +62,7 @@ services:
       KC_HTTP_RELATIVE_PATH: /auth
       # Public URL: the token issuer is always https://auth.<domain>/auth, even when the API calls
       # Keycloak through the internal network (keycloak:8080). Fixes the 500 on logout (UT-135).
-      KC_HOSTNAME: https://auth.${DOMAIN}/auth
+      KC_HOSTNAME: ${KC_HOSTNAME:-https://auth.${DOMAIN}/auth}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: ${POSTGRES_USER}
