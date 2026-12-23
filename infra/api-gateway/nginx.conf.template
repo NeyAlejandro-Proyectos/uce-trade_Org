@@ -180,9 +180,9 @@ server {
         proxy_busy_buffers_size 256k;
     }
 
-    # /n8n/ -> n8n (path kept as-is; n8n serves under N8N_PATH=/n8n/)
+    # /n8n/ -> n8n (prefix stripped: n8n serves at the root; N8N_PATH=/n8n/ only builds its public links)
     location /n8n/ {
-        proxy_pass http://n8n:5678;
+        proxy_pass http://n8n:5678/;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
