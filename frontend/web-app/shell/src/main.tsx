@@ -7,6 +7,7 @@ import {BrowserRouter} from 'react-router';
 import App from './App';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import { theme } from './styles/theme';
+import { registerNativeAuthListener } from './config/nativeAuth';
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 
 const queryClient = new QueryClient({
@@ -15,6 +16,7 @@ const queryClient = new QueryClient({
     },
 });
 
+registerNativeAuthListener();
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
         <BrowserRouter>
