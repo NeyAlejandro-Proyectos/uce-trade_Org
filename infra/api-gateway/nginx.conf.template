@@ -160,6 +160,12 @@ server {
         proxy_set_header X-Forwarded-Proto $forwarded_proto;
         proxy_read_timeout 3600s;
     }
+    
+    # /auth/callback is a web app route (OIDC redirect target), not a Keycloak path -> S3 web app (UT-170)
+    location = /auth/callback {
+        proxy_pass http://$frontend_s3/index.html;
+        proxy_set_header Host $frontend_s3;
+    }
 
     # /auth/ -> Keycloak (already served under /auth via KC_HTTP_RELATIVE_PATH)
     location /auth/ {
