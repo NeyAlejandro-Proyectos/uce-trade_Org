@@ -37,8 +37,8 @@ jobs:
         working-directory: frontend/web-app/shell
         env:
           VITE_APP_ENV: ${{ inputs.env_short }}
-          VITE_API_URL: ${{ vars.BASE_URL || 'https://api.ucetrade.me' }}
-          VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL || 'https://auth.ucetrade.me/auth' }}
+          VITE_API_URL: ${{ vars.BASE_URL }}
+          VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL }}
           VITE_KEYCLOAK_REALM: uce-trade
           VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
         run: npx tauri build
