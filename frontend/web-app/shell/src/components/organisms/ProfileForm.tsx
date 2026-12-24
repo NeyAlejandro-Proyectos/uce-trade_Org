@@ -23,7 +23,8 @@ export default function ProfileForm({ profile, isStudent, form, onSubmit, isSavi
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ alignItems: 'flex-start' }}>
                 {/* Public profile */}
                 <Paper variant="outlined" sx={{ p: 3, flex: 1, width: '100%', borderRadius: 4 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 700 }}>Public profile</Typography>
+                    {/* h2 keeps the heading order after the page h1 (UT-159) */}
+                    <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>Public profile</Typography>
                     <Typography variant="caption" color="text.secondary">
                         {isStudent ? 'This is what clients see on your ventures' : 'This is what other users see'}
                     </Typography>
@@ -45,12 +46,14 @@ export default function ProfileForm({ profile, isStudent, form, onSubmit, isSavi
 
                 {/* Private information */}
                 <Paper variant="outlined" sx={{ p: 3, flex: 1, width: '100%', borderRadius: 4 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 700 }}>Private information</Typography>
+                    <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>Private information</Typography>
                     <Typography variant="caption" color="text.secondary">
                         Only you can see this
                     </Typography>
 
-                    <TextInput label="Email" value={profile.email} disabled
+                    {/* Read-only instead of disabled keeps readable contrast (UT-159, WCAG 1.4.3) */}
+                    <TextInput label="Email" name="email" value={profile.email}
+                               slotProps={{ input: { readOnly: true } }}
                                helperText="Read-only · linked to your account" />
                     <FormField form={form} name="phone" label="Phone" placeholder="0991234567"
                                hint="Optional · 10 digits, starts with 09" />

@@ -9,7 +9,7 @@ export function EnvBadge() {
                 label="QA"
                 color="warning"
                 size="small"
-                sx={{ flexShrink: 0, fontWeight: 700 }}
+                sx={{ flexShrink: 0, fontWeight: 700, color: '#000' }}
             />
         );
     }
