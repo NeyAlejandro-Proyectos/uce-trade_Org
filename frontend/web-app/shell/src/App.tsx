@@ -11,6 +11,7 @@ import { useAuthBootstrap } from './hooks/useAuthBootstrap';
 import { useSessionStore } from './hooks/useSessionStore';
 import type { UserRole } from './model/session';
 import { getRoleHomePath } from './utils/roleRedirect';
+import { AppNavBar } from './components/organisms/AppNavBar';
 
 type RoleGuardProps = {
     allowedRoles: UserRole[];
@@ -49,69 +50,72 @@ export default function App() {
     const defaultPath = user ? getRoleHomePath(user.role) : '/login';
 
     return (
-        <Routes>
-            <Route path="/auth/callback" element={<AuthCallbackPage />} />
-            <Route
-                path="/login"
-                element={
-                    user ? (
-                        <Navigate to={getRoleHomePath(user.role)} replace />
-                    ) : (
-                        <LoginPage onSignUp={() => navigate('/signup')} sessionError={error} />
-                    )
-                }
-            />
-            <Route
-                path="/signup"
-                element={
-                    user ? (
-                        <Navigate to={getRoleHomePath(user.role)} replace />
-                    ) : (
-                        <StudentSignUpPage onLogin={() => navigate('/login')} />
-                    )
-                }
-            />
-            <Route
-                path="/student/dashboard"
-                element={
-                    <RoleGuard allowedRoles={['UCE_STUDENT']}>
-                        <HomePage />
-                    </RoleGuard>
-                }
-            />
-            <Route
-                path="/student/ventures"
-                element={
-                    <RoleGuard allowedRoles={['UCE_STUDENT']}>
-                        <StudentVenturesPage onBack={() => navigate(defaultPath)} />
-                    </RoleGuard>
-                }
-            />
-            <Route
-                path="/home"
-                element={
-                    <RoleGuard allowedRoles={['UCE_CLIENT', 'UCE_STUDENT', 'UCE_ADMIN']}>
-                        <HomePage />
-                    </RoleGuard>
-                }
-            />
-            <Route
-                path="/admin/dashboard"
-                element={
-                    <RoleGuard allowedRoles={['UCE_ADMIN']}>
-                        <HomePage />
-                    </RoleGuard>
-                }
-            />
-            <Route
-                path="/profile"
-                element={
-                    <RoleGuard allowedRoles={['UCE_STUDENT', 'UCE_CLIENT', 'UCE_ADMIN']}>
-                        <ProfilePage onBack={() => navigate(defaultPath)} />
-                    </RoleGuard>
-                }
-            />
-            <Route path="*" element={<Navigate to={defaultPath} replace />} />
-        </Routes>
+        <>
+            {!isAuthCallback && <AppNavBar />}
+            <Routes>
+                <Route path="/auth/callback" element={<AuthCallbackPage />} />
+                <Route
+                    path="/login"
+                    element={
+                        user ? (
+                            <Navigate to={getRoleHomePath(user.role)} replace />
+                        ) : (
+                            <LoginPage onSignUp={() => navigate('/signup')} sessionError={error} />
+                        )
+                    }
+                />
+                <Route
+                    path="/signup"
+                    element={
+                        user ? (
+                            <Navigate to={getRoleHomePath(user.role)} replace />
+                        ) : (
+                            <StudentSignUpPage onLogin={() => navigate('/login')} />
+                        )
+                    }
+                />
+                <Route
+                    path="/student/dashboard"
+                    element={
+                        <RoleGuard allowedRoles={['UCE_STUDENT']}>
+                            <HomePage />
+                        </RoleGuard>
+                    }
+                />
+                <Route
+                    path="/student/ventures"
+                    element={
+                        <RoleGuard allowedRoles={['UCE_STUDENT']}>
+                            <StudentVenturesPage onBack={() => navigate(defaultPath)} />
+                        </RoleGuard>
+                    }
+                />
+                <Route
+                    path="/home"
+                    element={
+                        <RoleGuard allowedRoles={['UCE_CLIENT', 'UCE_STUDENT', 'UCE_ADMIN']}>
+                            <HomePage />
+                        </RoleGuard>
+                    }
+                />
+                <Route
+                    path="/admin/dashboard"
+                    element={
+                        <RoleGuard allowedRoles={['UCE_ADMIN']}>
+                            <HomePage />
+                        </RoleGuard>
+                    }
+                />
+                <Route
+                    path="/profile"
+                    element={
+                        <RoleGuard allowedRoles={['UCE_STUDENT', 'UCE_CLIENT', 'UCE_ADMIN']}>
+                            <ProfilePage onBack={() => navigate(defaultPath)} />
+                        </RoleGuard>
+                    }
+                />
+                <Route path="*" element={<Navigate to={defaultPath} replace />} />
+            </Routes>
+        </>
     );
 }
