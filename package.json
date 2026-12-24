@@ -17,9 +17,12 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "test:e2e": "playwright test -c frontend/web-app/playwright.config.ts",
     "clean": "turbo run clean"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
     "turbo": "^2.5.0"
   },
   "engines": {

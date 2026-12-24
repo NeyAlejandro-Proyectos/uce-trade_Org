@@ -93,9 +93,47 @@ jobs:
           test -f backend/uce-trade-api/README.md
           test -f backend/uce-trade-api/src/main/resources/graphql/schema.graphqls
 
-      - name: Run End-to-End (E2E) UI Suite (Playwright)
+      - name: Verify E2E artifact prerequisites
         run: |
-          echo "Executing Playwright E2E user journey verification across frontend/web-app (shell + micro-frontends) and frontend/landing..."
+          test -f frontend/web-app/shell/README.md
+          test -f frontend/landing/src/pages/index.astro
+
+  e2e-qa:
+    name: 2b. Playwright E2E Tests (QA)
+    runs-on: ubuntu-latest
+    needs: build-and-unit-tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test'
+    environment: qa
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run End-to-End (E2E) UI Suite (Playwright)
+        env:
+          E2E_BASE_URL: https://grupo7qa.programacionwebuce.net
+          E2E_KEYCLOAK_URL: https://grupo7qa.programacionwebuce.net
+          E2E_STUDENT_EMAIL: ${{ secrets.E2E_STUDENT_EMAIL }}
+          E2E_STUDENT_PASSWORD: ${{ secrets.E2E_STUDENT_PASSWORD }}
+          E2E_CLIENT_EMAIL: ${{ secrets.E2E_CLIENT_EMAIL }}
+          E2E_CLIENT_PASSWORD: ${{ secrets.E2E_CLIENT_PASSWORD }}
+          E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+          E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+        run: npm run test:e2e
+
+      - name: Verify E2E artifact prerequisites
+        run: |
           test -f frontend/web-app/shell/README.md
           test -f frontend/landing/src/pages/index.astro
 
