@@ -9,8 +9,6 @@ export type RoleCreds = {
     expectedPath: string;
 };
 
-const KEYCLOAK_ORIGIN = process.env.E2E_KEYCLOAK_URL || 'https://grupo7qa.programacionwebuce.net';
-
 const EXPECTED_PATH_MAP: Record<E2ERole, string> = {
     STUDENT: '/student/dashboard',
     CLIENT: '/home',
@@ -41,11 +39,9 @@ export async function loginViaKeycloak(page: Page, email: string, password: stri
         await loginButton.click();
     }
 
-    // Espera a entrar al formulario de Keycloak (QA) si hay redirección PKCE
-    await page.waitForURL((url) => url.origin === new URL(KEYCLOAK_ORIGIN).origin || url.pathname.includes('/auth/'), {
-        timeout: 20_000,
-    }).catch(() => {
-        // Algunos flujos embeben o ya muestran el formulario en el mismo origen
+    // Esperar a entrar a Keycloak (mismo dominio, ruta /auth/realms/)
+    await page.waitForURL((url) => url.pathname.startsWith('/auth/realms/'), { timeout: 20_000 }).catch(() => {
+        // Por si ya muestra el formulario en el flujo actual
     });
 
     const usernameField = page.locator('#username').or(page.getByLabel(/username|email|correo|usuario/i));
@@ -56,11 +52,9 @@ export async function loginViaKeycloak(page: Page, email: string, password: stri
     await passwordField.first().fill(password);
     await submitButton.first().click();
 
+    // Esperar a volver a la app ya logueado
     await page.waitForURL(
-        (url) =>
-            url.origin !== new URL(KEYCLOAK_ORIGIN).origin &&
-            !url.pathname.includes('/auth/callback') &&
-            !url.pathname.includes('/login'),
+        (url) => !url.pathname.startsWith('/auth/') && !url.pathname.startsWith('/login'),
         { timeout: 30_000 }
     );
 }

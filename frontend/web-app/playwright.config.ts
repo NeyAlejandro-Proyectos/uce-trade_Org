@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = process.env.E2E_BASE_URL || 'https://qa.ucetrade.me';
+const baseURL = process.env.E2E_BASE_URL || 'https://grupo7qa.programacionwebuce.net';
 
 export default defineConfig({
     testDir: './e2e',
