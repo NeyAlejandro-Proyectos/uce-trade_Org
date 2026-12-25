@@ -10,9 +10,9 @@
 - **Frontend (`frontend/`):**
   - **Landing Page (`frontend/landing/` — `M11`):** Static Jamstack informative portal built with **Astro** and connected to **Contentful** as the Headless CMS (`FR-31`, `NFR-06`, `UT-13`).
   - **Web Application (`frontend/web-app/`):** Responsive **React 19 + Vite PWA** + TanStack Query + MUI + Tailwind CSS, packaged for Web, Desktop (**Tauri**), and Mobile (**Capacitor**) (`FR-36`), instrumented with **Sentry**. Organized into a **Module Federation Shell + 4 Micro-Frontends** (`shell`, `mf-marketplace`, `mf-chat`, `mf-seller`, `mf-admin` — `NFR-20`) following **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`, plus a client-side **WebAssembly** image compressor (`wasm-image-compressor` — `NFR-21`).
-- **Edge, Load Balancing & High Availability (`backend/api-gateway/` & `infra/`):**
-  - **Cloudflare WAF & Load Balancer (Nginx / AWS ELB):** Terminates HTTPS/TLS (`NFR-02`) and distributes traffic across **at least 2 instances** of the backend modular monolith with active `/actuator/health` checks to guarantee **≥ 99% availability** (`NFR-13`, `NFR-24`).
-  - **API Gateway (`backend/api-gateway/`):** Spring Cloud Gateway single entry point handling routing, CORS, and Redis-backed rate limiting (`NFR-11`).
+- **Edge, Load Balancing & High Availability (`infra/api-gateway/` & `infra/`):**
+  - **Cloudflare Edge & Load Balancing (Nginx / AWS ELB):** Handles DNS, WAF, DDoS protection, and HTTPS/TLS termination (`NFR-02`) on `ucetrade.me`, routing traffic across **at least 2 instances** of the backend modular monolith with active `/actuator/health` checks to guarantee **≥ 99% availability** (`NFR-13`, `NFR-24`).
+- **API Gateway (`infra/api-gateway/`):** Nginx reverse proxy / API gateway single entry point handling routing, token forwarding, and load balancing across API replicas (`NFR-11`).
 - **Backend Modular Monolith (`backend/uce-trade-api/`):**
   - Single **Java 21 + Spring Boot 3** application organized into domain modules (`M1`–`M13`) under `src/main/java/ec/edu/uce/trade/` following **Hexagonal Architecture (Ports & Adapters)** with **MVC** REST controllers in `adapters/in/web/` (`TC-01`, `NFR-08`, `NFR-09`, `NFR-29`).
   - Exposes REST (`/api/v1/...`), GraphQL (`/graphql`, schemas in `src/main/resources/graphql/`), and **WebSocket + STOMP (`/ws`)** endpoints (`TC-03`, `NFR-04`, `UT-17`).
@@ -26,7 +26,7 @@
   - **PostgreSQL 16 + `pgvector`:** Core ACID transactional tables, Stripe billing records, append-only `audit_logs` (`NFR-05`), Medallion analytics layers (`Bronze`, `Silver`, `Gold` — `FR-27`), and `pgvector` embeddings for mandatory RAG semantic search (`FR-33`, `FR-39`).
   - **MongoDB 7:** Real-time chat history (`conversations`, `chat_messages`) and user notifications inbox (`notifications`).
   - **Elasticsearch 8:** Sub-200ms predictive search and catalog indexing (`venture_search_index`).
-  - **Redis 7:** Distributed caching (`catalog:featured`, `config:commission:current`), rate limiting, and WebSocket + STOMP session state.
+  - **Redis 7:** Distributed caching (`catalog:featured`, `config:commission:current`) and WebSocket + STOMP session state.
   - **AWS S3 (Object Storage):** Stores WASM-compressed binary files (venture gallery images, user avatars, and generated PDF invoices), while PostgreSQL stores only their URLs.
 
 ---
@@ -77,7 +77,6 @@ uce-trade_Org/
 │       └── wasm-image-compressor/              # Client-side WebAssembly image compressor (NFR-21)
 │
 ├── backend/
-│   ├── api-gateway/                            # Spring Cloud Gateway (routing, CORS, rate limiting)
 │   └── uce-trade-api/                          # Spring Boot 3 Modular Monolith (Maven)
 │       ├── pom.xml
 │       └── src/
@@ -92,6 +91,7 @@ uce-trade_Org/
 │           └── main/resources/graphql/         # GraphQL schemas (UT-17)
 │
 └── infra/
+    ├── api-gateway/                            # Nginx API Gateway (routing, token forwarding, load balancing)
     ├── docker-compose.yml                      # Base stack (PostgreSQL+pgvector, Mongo, Redis, RabbitMQ, Keycloak)
     ├── docker-compose.dev.yml                  # Local development overrides
     └── keycloak/realm-export.json              # Keycloak realm definitions
@@ -105,7 +105,7 @@ uce-trade_Org/
 
 - **Docker** & **Docker Compose** (v2.20+)
 - **Java JDK 21+** & **Maven 3.9+**
-- **Node.js 20 LTS+** & **npm 10+** (Turborepo runs from the monorepo root)
+- **Node.js 22 LTS+** & **npm 10+** (Turborepo runs from the monorepo root)
 
 ### 2. Clone the Repository
 

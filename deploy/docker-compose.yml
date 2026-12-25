@@ -39,11 +39,13 @@ services:
     image: ${DOCKERHUB_NAMESPACE}/uce-trade-gateway:${IMAGE_TAG}
     restart: unless-stopped
     env_file: .env
+    ports: ["80:80"]
     environment:
       UPSTREAM_API_HOST: api
       UPSTREAM_API_HOST_2: api-2
+      COURSE_HOST: ${COURSE_HOST:-course-host.invalid}
     mem_limit: 256m
-    depends_on: [api, api-2]
+    depends_on: [api, api-2, landing, keycloak, n8n]
     networks: [internal]
 
   landing:
@@ -52,26 +54,15 @@ services:
     mem_limit: 256m
     networks: [internal]
 
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    ports: ["80:80", "443:443"]
-    environment:
-      DOMAIN: ${DOMAIN}
-      FRONTEND_S3_HOST: ${FRONTEND_S3_HOST}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-    mem_limit: 256m
-    depends_on: [gateway, landing, keycloak]
-    networks: [internal]
-
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
     restart: unless-stopped
     command: start --http-enabled=true --proxy-headers=xforwarded --hostname-strict=false --import-realm
     environment:
       KC_HTTP_RELATIVE_PATH: /auth
+      # Public URL: the token issuer is always https://auth.<domain>/auth, even when the API calls
+      # Keycloak through the internal network (keycloak:8080). Fixes the 500 on logout (UT-135).
+      KC_HOSTNAME: ${KC_HOSTNAME:-https://auth.${DOMAIN}/auth}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: ${POSTGRES_USER}
@@ -81,7 +72,11 @@ services:
     volumes:
       - ../infra/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
     mem_limit: 768m
-    depends_on: [postgres]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-n8n-init:
+        condition: service_completed_successfully
     networks: [internal]
 
   postgres:
@@ -130,6 +125,7 @@ services:
         ) \gexec
 
         SELECT format('GRANT CONNECT ON DATABASE uce_trade TO %I', :'n8n_user') \gexec
+        SELECT format('GRANT CREATE ON DATABASE uce_trade TO %I', :'n8n_user') \gexec
         SELECT format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION %I', :'n8n_schema', :'n8n_user') \gexec
         SELECT format('GRANT ALL ON SCHEMA %I TO %I', :'n8n_schema', :'n8n_user') \gexec
 
@@ -139,6 +135,7 @@ services:
           'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT SELECT ON TABLES TO %I',
           current_user, :'n8n_user'
         ) \gexec
+        SELECT 'CREATE DATABASE keycloak' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'keycloak') \gexec
         EOSQL
         psql -h postgres -U "$$POSTGRES_USER" -d uce_trade -v ON_ERROR_STOP=1 \
           -c "DO \$\$ BEGIN IF to_regclass('public.users') IS NOT NULL THEN EXECUTE format('GRANT SELECT ON TABLE public.users TO %I', '$${N8N_DB_READONLY_USER}'); END IF; END \$\$;"
@@ -154,14 +151,14 @@ services:
         limits:
           memory: 512M
     environment:
-      N8N_HOST: ${N8N_HOST:-${DOMAIN}}
+      N8N_HOST: ${N8N_HOST:-n8n.${DOMAIN}}
       N8N_PORT: 5678
       N8N_PROTOCOL: ${N8N_PROTOCOL:-https}
-      N8N_PATH: ${N8N_PATH:-/n8n/}
-      N8N_PROXY_HOPS: ${N8N_PROXY_HOPS:-1}
+      N8N_PATH: ${N8N_PATH:-/}
+      N8N_PROXY_HOPS: ${N8N_PROXY_HOPS:-2}
       N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-true}
-      N8N_EDITOR_BASE_URL: ${N8N_EDITOR_BASE_URL:-https://${DOMAIN}/n8n/}
-      WEBHOOK_URL: ${WEBHOOK_URL:-https://${DOMAIN}/n8n/}
+      N8N_EDITOR_BASE_URL: ${N8N_EDITOR_BASE_URL:-https://n8n.${DOMAIN}/}
+      WEBHOOK_URL: ${WEBHOOK_URL:-https://n8n.${DOMAIN}/}
       GENERIC_TIMEZONE: America/Guayaquil
       TZ: America/Guayaquil
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
@@ -212,6 +209,5 @@ networks:
 volumes:
   pg_data:
   mongo_data:
-  caddy_data:
   n8n_data:
 

@@ -6,10 +6,10 @@ This document sets the shared engineering baseline for specifications and implem
 
 - **Monorepo:** The repository root contains the npm workspaces and Turborepo configuration. `package.json` and `turbo.json` coordinate frontend build, lint, test, and development tasks.
 - **Backend API:** `backend/uce-trade-api/` is a Java 21 / Spring Boot 3.4 modular monolith. Domain modules live in `ec.edu.uce.trade`; each module is organized as `domain/`, `application/`, and `adapters/`. Keep business rules in framework-independent domain code, orchestrate use cases through application ports, and implement I/O in adapters. REST MVC controllers belong under `adapters/in/web/`; persistence and external integrations belong under `adapters/out/`. The service also documents GraphQL at `/graphql` and WebSocket/STOMP at `/ws`.
-- **API gateway:** `backend/api-gateway/` is the client entry point for API routing, CORS, token forwarding, and rate limiting. The deployment stack routes traffic through the gateway.
+- **API gateway:** `infra/api-gateway/` is implemented with **Nginx** (not Spring Cloud Gateway with Redis) as the client entry point behind Cloudflare (`ucetrade.me`) for API routing, token forwarding, and load balancing across API replicas. The deployment stack routes traffic through the gateway.
 - **Frontend:** `frontend/landing/` is the Astro/Contentful informational landing site. `frontend/web-app/` contains the React 19/Vite PWA Module Federation shell and `mf-marketplace`, `mf-chat`, `mf-seller`, and `mf-admin`. The shell owns top-level routing and OIDC. Each app follows MVVM (`pages`/`components`, `hooks`, `api`/`model`) and Atomic Design. Use TanStack Query for remote/server state and Zustand for shared client/UI state where needed; existing screens may use local React state when scope is local.
 - **Identity:** `infra/keycloak/realm-export.json` defines realm `uce-trade` and roles `UCE_ADMIN`, `UCE_STUDENT`, and `UCE_CLIENT`. The identity module integrates with Keycloak; never treat client-side role checks as authorization.
-- **Deployment:** `deploy/` provides Docker Compose stacks for QA and production, with Caddy as the public TLS/reverse-proxy edge. `infra/` provides local PostgreSQL/pgvector, MongoDB, Redis, RabbitMQ, and Keycloak dependencies.
+- **Deployment:** `deploy/` provides Docker Compose stacks for QA and production, with Cloudflare (`ucetrade.me`) as the public TLS/WAF edge and the Nginx API gateway (`infra/api-gateway/`) as the reverse proxy and load balancer (replacing Caddy). `infra/` provides `api-gateway/` and local PostgreSQL/pgvector, MongoDB, Redis, RabbitMQ, and Keycloak dependencies.
 - **API verification:** `postman/` contains the API collection and QA/production environments. Keep collection examples, documented request/response behavior, and implemented endpoints aligned.
 - **Automation:** `.github/workflows/ci.yml` runs monorepo tasks, Maven tests, Compose validation, and named functional/E2E/load/security verification stages. `.github/workflows/cd.yml` deploys `test` to QA and `main` to production, then probes `/actuator/health` and `/`.
 
@@ -25,7 +25,7 @@ This document sets the shared engineering baseline for specifications and implem
 
 - Keycloak/OIDC is the identity authority. Validate tokens server-side and enforce `UCE_ADMIN`, `UCE_STUDENT`, or `UCE_CLIENT` permissions at the API boundary and use-case boundary as appropriate.
 - Keep secrets in environment/deployment secret configuration; never commit them or emit passwords, access tokens, authorization headers, or sensitive personal data in logs, examples, or telemetry.
-- Validate and normalize untrusted input; return only the minimum data a caller is authorized to see. Use TLS at deployed public boundaries and retain gateway CORS/rate-limit controls.
+- Validate and normalize untrusted input; return only the minimum data a caller is authorized to see. Use TLS at deployed public boundaries (Cloudflare) and retain gateway token-forwarding controls.
 - Keep actuator information minimal. `/actuator/health` is the documented external smoke/readiness endpoint; do not expose sensitive management endpoints publicly.
 
 ## Data and migrations

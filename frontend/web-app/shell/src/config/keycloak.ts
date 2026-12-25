@@ -13,8 +13,12 @@ let initPromise: Promise<boolean> | null = null;
 
 // keycloak-js can only be initialized once, so every caller shares the same promise
 // (React StrictMode runs effects twice in development).
+// adapter 'default' (UT-173): inside the Android APK Capacitor exposes window.cordova, so keycloak-js
+// would pick its deprecated Cordova adapter, which ignores our redirectUri and returns to http://localhost
+// (Android then opens that URL in Chrome). The default adapter keeps the login inside the app WebView.
 export function initKeycloak(): Promise<boolean> {
     initPromise ??= keycloak.init({
+        adapter: 'default',
         pkceMethod: 'S256',
         checkLoginIframe: false,
     });

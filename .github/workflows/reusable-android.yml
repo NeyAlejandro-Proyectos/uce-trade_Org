@@ -1,49 +1,55 @@
-name: Android APK
+name: Reusable - Android APK
+# UT-176: called by deploy-qa.yml (test -> QA) and deploy-prod.yml (main -> production).
 
 on:
-  push:
-    branches: [test, main]
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment name (qa or production)
+        required: true
+        type: string
+      env_short:
+        description: Short environment name (qa or prod)
+        required: true
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   build-apk:
-    name: Build Android APK (${{ github.ref_name == 'main' && 'prod' || 'qa' }})
+    name: Build Android APK (${{ inputs.env_short }})
     runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-
       - name: Install dependencies
         run: npm ci
-
       - name: Build web and sync Android
         working-directory: frontend/web-app/shell
         env:
-          VITE_APP_ENV: ${{ github.ref_name == 'main' && 'prod' || 'qa' }}
-          VITE_API_URL: https://44.216.126.72.nip.io
-          VITE_KEYCLOAK_URL: https://44.216.126.72.nip.io/auth
+          VITE_APP_ENV: ${{ inputs.env_short }}
+          VITE_API_URL: ${{ vars.BASE_URL }}
+          VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL }}
           VITE_KEYCLOAK_REALM: uce-trade
           VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
         run: |
           npm run build
           npx cap sync android
-
       - name: Build APK
         working-directory: frontend/web-app/shell/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-
       - uses: actions/upload-artifact@v4
         with:
-          name: uce-trade-android-${{ github.ref_name == 'main' && 'prod' || 'qa' }}
+          name: uce-trade-android-${{ inputs.env_short }}
           path: frontend/web-app/shell/android/app/build/outputs/apk/debug/*.apk

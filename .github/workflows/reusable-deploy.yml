@@ -1,44 +1,40 @@
-name: CD
+name: Reusable - deploy stack
+# UT-176: shared deploy steps. Called by deploy-qa.yml (test -> QA) and deploy-prod.yml (main -> production).
 
-# UT-102: test -> QA, main -> production. Backend/landing on EC2; web-app built with VITE_API_URL and synced to S3.
 on:
-  push:
-    branches: [test, main]
-  workflow_dispatch:
-
-concurrency:
-  group: cd-${{ github.ref_name }}
-  cancel-in-progress: false
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment name (qa or production)
+        required: true
+        type: string
+      env_short:
+        description: Short environment name used in image tags and compose overrides (qa or prod)
+        required: true
+        type: string
+      s3_bucket:
+        description: S3 bucket that hosts the web app for this environment
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   context:
-    name: Resolve environment
+    name: Resolve image tag
     runs-on: ubuntu-latest
     outputs:
-      env_name: ${{ steps.ctx.outputs.env_name }}
-      env_short: ${{ steps.ctx.outputs.env_short }}
+      env_name: ${{ inputs.environment }}
+      env_short: ${{ inputs.env_short }}
       tag: ${{ steps.ctx.outputs.tag }}
-      s3_bucket: ${{ steps.ctx.outputs.s3_bucket }}
+      s3_bucket: ${{ inputs.s3_bucket }}
     steps:
       - id: ctx
         env:
-          REF_NAME: ${{ github.ref_name }}
+          ENV_SHORT: ${{ inputs.env_short }}
           SHA: ${{ github.sha }}
-        run: |
-          if [ "$REF_NAME" = "main" ]; then
-            echo "env_name=production" >> "$GITHUB_OUTPUT"
-            echo "env_short=prod" >> "$GITHUB_OUTPUT"
-            echo "tag=prod-${SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "s3_bucket=uce-trade-frontend-prod-7717" >> "$GITHUB_OUTPUT"
-          else
-            echo "env_name=qa" >> "$GITHUB_OUTPUT"
-            echo "env_short=qa" >> "$GITHUB_OUTPUT"
-            echo "tag=qa-${SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "s3_bucket=uce-trade-frontend-qa-7717" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "tag=${ENV_SHORT}-${SHA::7}" >> "$GITHUB_OUTPUT"
 
   build-push:
     name: Build & push ${{ matrix.image }}
@@ -52,7 +48,7 @@ jobs:
           - image: uce-trade-api
             context: backend/uce-trade-api
           - image: uce-trade-gateway
-            context: backend/api-gateway
+            context: infra/api-gateway
           - image: uce-trade-landing
             context: frontend/landing
     steps:
@@ -90,7 +86,9 @@ jobs:
             API_BASE_URL=${{ vars.API_BASE_URL }}
           cache-from: type=gha,scope=${{ matrix.image }}-${{ needs.context.outputs.env_short }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ needs.context.outputs.env_short }}
-  # Note: AWS Academy lab credentials (including AWS_SESSION_TOKEN) expire periodically; refresh them in qa/production environments per lab session.
+  # UT-151: when the environment variable S3_SYNC_VIA_SERVER is 'true', the build is copied to the EC2 host over SSH and
+  # synced to S3 with the instance role (LabInstanceProfile), so no AWS Academy credentials are needed in GitHub.
+  # Otherwise the AWS_* secrets are used; they expire with each lab session and must be refreshed.
 
   deploy-s3:
     name: Build and sync frontend to S3 (${{ needs.context.outputs.env_name }})
@@ -104,14 +102,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: "npm"
 
       - name: Install dependencies and build shell for S3
         env:
           VITE_API_URL: ${{ vars.BASE_URL }}
           VITE_APP_ENV: ${{ needs.context.outputs.env_short }}
-          VITE_KEYCLOAK_URL: ${{ vars.BASE_URL }}/auth
+          VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL }}
           VITE_KEYCLOAK_REALM: uce-trade
           VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
         run: |
@@ -119,6 +117,7 @@ jobs:
           npm run build -w @uce-trade/shell
 
       - name: Configure AWS credentials
+        if: vars.S3_SYNC_VIA_SERVER != 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -127,8 +126,32 @@ jobs:
           aws-region: us-east-1
 
       - name: Sync frontend build artifacts to S3
+        if: vars.S3_SYNC_VIA_SERVER != 'true'
         run: |
           aws s3 sync frontend/web-app/shell/dist "s3://${{ needs.context.outputs.s3_bucket }}" --delete
+
+      - name: Configure SSH for target host
+        if: vars.S3_SYNC_VIA_SERVER == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Sync frontend to S3 from the server (EC2 instance role)
+        if: vars.S3_SYNC_VIA_SERVER == 'true'
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+          S3_BUCKET: ${{ needs.context.outputs.s3_bucket }}
+        run: |
+          STAGING="/tmp/uce-trade-web-${GITHUB_RUN_ID}"
+          tar -C frontend/web-app/shell/dist -czf - . \
+            | ssh -i ~/.ssh/id_ed25519 "$TARGET" "rm -rf '$STAGING' && mkdir -p '$STAGING' && tar -xzf - -C '$STAGING'"
+          ssh -i ~/.ssh/id_ed25519 "$TARGET" \
+            "aws s3 sync '$STAGING' 's3://$S3_BUCKET' --delete --region us-east-1 && rm -rf '$STAGING'"
 
   deploy:
     name: Deploy to ${{ needs.context.outputs.env_name }}
@@ -157,12 +180,13 @@ jobs:
           ENV_SHORT: ${{ needs.context.outputs.env_short }}
           NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
         run: |
-          scp -i ~/.ssh/id_ed25519 deploy/docker-compose.yml "deploy/docker-compose.$ENV_SHORT.yml" deploy/Caddyfile "$TARGET:/opt/uce-trade/"
+          scp -i ~/.ssh/id_ed25519 deploy/docker-compose.yml "deploy/docker-compose.$ENV_SHORT.yml" "$TARGET:/opt/uce-trade/"
           ssh -i ~/.ssh/id_ed25519 "$TARGET" \
             "cd /opt/uce-trade && \
              export IMAGE_TAG='$IMAGE_TAG' DOCKERHUB_NAMESPACE='$NAMESPACE' && \
              docker compose -f docker-compose.yml -f docker-compose.$ENV_SHORT.yml pull && \
              docker compose -f docker-compose.yml -f docker-compose.$ENV_SHORT.yml up -d --remove-orphans"
+
 
   smoke-test:
     name: Smoke test ${{ needs.context.outputs.env_name }}
@@ -171,14 +195,18 @@ jobs:
     environment: ${{ needs.context.outputs.env_name }}
     steps:
       - name: Check backend health and S3 frontend endpoints
+        # UT-172: call the server directly (Host header) so the check does not depend on the
+        # instructor's Cloudflare rules (country filter), which block GitHub runners outside Ecuador.
         env:
           BASE_URL: ${{ vars.BASE_URL }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           S3_BUCKET: ${{ needs.context.outputs.s3_bucket }}
         run: |
+          host="${BASE_URL#*://}"; host="${host%%/*}"
           ok=0
           for attempt in 1 2 3 4 5 6; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/actuator/health" || true)
-            echo "/actuator/health -> $code (attempt $attempt)"
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $host" "http://$DEPLOY_HOST/actuator/health" || true)
+            echo "/actuator/health ($host via $DEPLOY_HOST) -> $code (attempt $attempt)"
             if [ "$code" = "200" ]; then ok=1; break; fi
             sleep 10
           done
@@ -186,5 +214,4 @@ jobs:
 
           s3_code=$(curl -s -o /dev/null -w '%{http_code}' "http://${S3_BUCKET}.s3-website-us-east-1.amazonaws.com/" || true)
           echo "S3 endpoint -> $s3_code"
-          [ "$s3_code" = "200" ] || { echo "Smoke test failed for S3 website endpoint"; exit 1; 
-          }
+          [ "$s3_code" = "200" ] || { echo "Smoke test failed for S3 website endpoint"; exit 1; }

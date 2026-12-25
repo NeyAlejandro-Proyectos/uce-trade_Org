@@ -3,6 +3,7 @@ import type { ClientSignUp } from '../model/clientSignUp';
 import type { LoginResult } from '../model/login';
 import type { UserRole } from '../model/session';
 import { keycloak } from '../config/keycloak';
+import { isNativeApp, nativeLogin } from '../config/nativeAuth';
 
 export class DuplicateEmailError extends Error {}
 
@@ -73,10 +74,19 @@ export async function registerClient(data: ClientSignUp): Promise<void> {
 // ---------------------------------------------------------------------------
 
 // Sends the user to the Keycloak login page with the email already filled in
-// (OIDC login_hint). Keycloak redirects back with a one-time code that
-// initKeycloak() exchanges for the tokens.
+// (OIDC login_hint). Keycloak redirects back to /auth/callback with a one-time
+// code that initKeycloak() exchanges for tokens via PKCE (UT-24, UT-133).
+// On Android (UT-173) the login opens in the system browser and returns through the app scheme.
 export async function login(email: string): Promise<void> {
-    await keycloak.login({ loginHint: email.trim().toLowerCase() });
+    const loginHint = email.trim().toLowerCase();
+    if (isNativeApp()) {
+        await nativeLogin(loginHint);
+        return;
+    }
+    await keycloak.login({
+        loginHint,
+        redirectUri: `${window.location.origin}/auth/callback`,
+    });
 }
 
 type SyncUserResponse = {
