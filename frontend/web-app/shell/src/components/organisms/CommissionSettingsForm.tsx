@@ -101,7 +101,7 @@ export default function CommissionSettingsForm({
                         <Button
                             variant="outlined"
                             fullWidth={false}
-                            onClick={() => form.reset()}
+                            onClick={() => { form.reset(); onDismissSaved?.(); }}
                             disabled={isSaving}
                         >
                             Cancel

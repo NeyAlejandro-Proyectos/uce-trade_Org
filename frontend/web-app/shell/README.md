@@ -42,6 +42,7 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 | UT-116 | Zustand session store | Done |
 | UT-97 | User profile screen (view and edit public and private data) | Done |
 | UT-25 | Connect the profile screen to `GET/PUT /api/v1/users/me` with the Keycloak token (depends on UT-24, PR #40) | In review |
+| UT-99 | Student venture management screens (list with status badge, create/edit with live `FR-37` commission preview, delete dialog, resilient TanStack Query caching) | In review |
 
 ## Getting started
 

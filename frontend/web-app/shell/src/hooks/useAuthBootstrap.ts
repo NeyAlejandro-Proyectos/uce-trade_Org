@@ -48,12 +48,11 @@ function keepTokenFresh() {
 export function useAuthBootstrap(enabled = true) {
     const user = useSessionStore((state) => state.user);
     const startSession = useSessionStore((state) => state.login);
-    const [loading, setLoading] = useState(enabled && !user);
+    const [settled, setSettled] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!enabled || user) {
-            setLoading(false);
             return;
         }
         bootstrapSession()
@@ -61,8 +60,8 @@ export function useAuthBootstrap(enabled = true) {
                 if (result) startSession(result.user, result.accessToken);
             })
             .catch(() => setError('Could not start your session. Try again.'))
-            .finally(() => setLoading(false));
+            .finally(() => setSettled(true));
     }, [enabled, startSession, user]);
 
-    return { loading, error };
+    return { loading: enabled && !user && !settled, error };
 }

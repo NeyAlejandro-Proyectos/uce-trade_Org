@@ -1,0 +1,81 @@
+name: Cleanup Task Branches Merged into Main
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup-merged-branches:
+    name: Delete task branches already merged into main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Delete task branches merged into main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+
+          for ref in $(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin/); do
+            # Never touch permanent or integration branches
+            case "$ref" in
+              HEAD|main|test|develop|sandbox)
+                continue
+                ;;
+            esac
+
+            # Only consider task branches
+            case "$ref" in
+              feature/*|feat/*|fix/*|docs/*|chore/*|ci/*|refactor/*|hotfix/*)
+                ;;
+              *)
+                echo "Skipping non-task branch: $ref"
+                continue
+                ;;
+            esac
+
+            # Skip if the branch still has any open Pull Request (fail safely if gh errors)
+            if ! open_prs=$(gh pr list --repo "${{ github.repository }}" --head "$ref" --state open --json number --jq 'length'); then
+              echo "::error::Failed to query open PRs for $ref; aborting cleanup safely."
+              exit 1
+            fi
+            if [ "${open_prs:-0}" -gt 0 ]; then
+              echo "Keeping $ref (has $open_prs open PR)"
+              continue
+            fi
+
+            # Detect both regular/merge commits and squash-merged PRs via GitHub API
+            merged_into_main=false
+            if git merge-base --is-ancestor "origin/$ref" origin/main; then
+              merged_into_main=true
+            else
+              if ! merge_oids=$(gh pr list --repo "${{ github.repository }}" --head "$ref" --state merged --json mergeCommit --jq '.[].mergeCommit.oid // empty'); then
+                echo "::error::Failed to query merged PRs for $ref; aborting cleanup safely."
+                exit 1
+              fi
+              for oid in $merge_oids; do
+                if git cat-file -e "${oid}^{commit}" 2>/dev/null && git merge-base --is-ancestor "$oid" origin/main; then
+                  merged_into_main=true
+                  break
+                fi
+              done
+            fi
+
+            if [ "$merged_into_main" = true ]; then
+              echo "Deleting branch already merged into main: $ref"
+              git push origin --delete "$ref"
+            else
+              echo "Keeping $ref (not yet merged into main)"
+            fi
+          done

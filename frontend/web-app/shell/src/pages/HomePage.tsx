@@ -20,6 +20,8 @@ export default function HomePage() {
                 user={user}
                 onLogout={logout}
                 onOpenProfile={() => navigate('/profile')}
+                onOpenVentures={user.role === 'UCE_STUDENT' ? () => navigate('/student/ventures') : undefined}
+                onOpenModeration={user.role === 'UCE_ADMIN' ? () => navigate('/admin/moderation') : undefined}
                 onOpenCommission={user.role === 'UCE_ADMIN' ? () => navigate('/admin/settings') : undefined}
                 loggingOut={loggingOut}
             />

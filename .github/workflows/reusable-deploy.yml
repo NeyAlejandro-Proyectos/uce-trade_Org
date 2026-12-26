@@ -1,44 +1,40 @@
-name: CD
+name: Reusable - deploy stack
+# UT-176: shared deploy steps. Called by deploy-qa.yml (test -> QA) and deploy-prod.yml (main -> production).
 
-# UT-102: test -> QA, main -> production. Backend/landing on EC2; web-app built with VITE_API_URL and synced to S3.
 on:
-  push:
-    branches: [test, main]
-  workflow_dispatch:
-
-concurrency:
-  group: cd-${{ github.ref_name }}
-  cancel-in-progress: false
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment name (qa or production)
+        required: true
+        type: string
+      env_short:
+        description: Short environment name used in image tags and compose overrides (qa or prod)
+        required: true
+        type: string
+      s3_bucket:
+        description: S3 bucket that hosts the web app for this environment
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   context:
-    name: Resolve environment
+    name: Resolve image tag
     runs-on: ubuntu-latest
     outputs:
-      env_name: ${{ steps.ctx.outputs.env_name }}
-      env_short: ${{ steps.ctx.outputs.env_short }}
+      env_name: ${{ inputs.environment }}
+      env_short: ${{ inputs.env_short }}
       tag: ${{ steps.ctx.outputs.tag }}
-      s3_bucket: ${{ steps.ctx.outputs.s3_bucket }}
+      s3_bucket: ${{ inputs.s3_bucket }}
     steps:
       - id: ctx
         env:
-          REF_NAME: ${{ github.ref_name }}
+          ENV_SHORT: ${{ inputs.env_short }}
           SHA: ${{ github.sha }}
-        run: |
-          if [ "$REF_NAME" = "main" ]; then
-            echo "env_name=production" >> "$GITHUB_OUTPUT"
-            echo "env_short=prod" >> "$GITHUB_OUTPUT"
-            echo "tag=prod-${SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "s3_bucket=uce-trade-frontend-prod-7717" >> "$GITHUB_OUTPUT"
-          else
-            echo "env_name=qa" >> "$GITHUB_OUTPUT"
-            echo "env_short=qa" >> "$GITHUB_OUTPUT"
-            echo "tag=qa-${SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "s3_bucket=uce-trade-frontend-qa-9593" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "tag=${ENV_SHORT}-${SHA::7}" >> "$GITHUB_OUTPUT"
 
   build-push:
     name: Build & push ${{ matrix.image }}
@@ -106,14 +102,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: "npm"
 
       - name: Install dependencies and build shell for S3
         env:
-          VITE_API_URL: ${{ vars.BASE_URL || 'https://api.ucetrade.me' }}
+          VITE_API_URL: ${{ vars.BASE_URL }}
           VITE_APP_ENV: ${{ needs.context.outputs.env_short }}
-          VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL || 'https://auth.ucetrade.me/auth' }}
+          VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL }}
           VITE_KEYCLOAK_REALM: uce-trade
           VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
         run: |
@@ -191,6 +187,7 @@ jobs:
              docker compose -f docker-compose.yml -f docker-compose.$ENV_SHORT.yml pull && \
              docker compose -f docker-compose.yml -f docker-compose.$ENV_SHORT.yml up -d --remove-orphans"
 
+
   smoke-test:
     name: Smoke test ${{ needs.context.outputs.env_name }}
     needs: [context, deploy]
@@ -198,14 +195,18 @@ jobs:
     environment: ${{ needs.context.outputs.env_name }}
     steps:
       - name: Check backend health and S3 frontend endpoints
+        # UT-172: call the server directly (Host header) so the check does not depend on the
+        # instructor's Cloudflare rules (country filter), which block GitHub runners outside Ecuador.
         env:
           BASE_URL: ${{ vars.BASE_URL }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           S3_BUCKET: ${{ needs.context.outputs.s3_bucket }}
         run: |
+          host="${BASE_URL#*://}"; host="${host%%/*}"
           ok=0
           for attempt in 1 2 3 4 5 6; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/actuator/health" || true)
-            echo "/actuator/health -> $code (attempt $attempt)"
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $host" "http://$DEPLOY_HOST/actuator/health" || true)
+            echo "/actuator/health ($host via $DEPLOY_HOST) -> $code (attempt $attempt)"
             if [ "$code" = "200" ]; then ok=1; break; fi
             sleep 10
           done
@@ -213,5 +214,4 @@ jobs:
 
           s3_code=$(curl -s -o /dev/null -w '%{http_code}' "http://${S3_BUCKET}.s3-website-us-east-1.amazonaws.com/" || true)
           echo "S3 endpoint -> $s3_code"
-          [ "$s3_code" = "200" ] || { echo "Smoke test failed for S3 website endpoint"; exit 1; 
-          }
+          [ "$s3_code" = "200" ] || { echo "Smoke test failed for S3 website endpoint"; exit 1; }
