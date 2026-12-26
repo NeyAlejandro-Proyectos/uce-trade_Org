@@ -12,6 +12,7 @@ import { useSessionStore } from './hooks/useSessionStore';
 import type { UserRole } from './model/session';
 import { getRoleHomePath } from './utils/roleRedirect';
 import { AppNavBar } from './components/organisms/AppNavBar';
+import AdminPendingVenturesPage from './pages/AdminPendingVenturesPage';
 
 type RoleGuardProps = {
     allowedRoles: UserRole[];
@@ -105,6 +106,14 @@ export default function App() {
                         element={
                             <RoleGuard allowedRoles={['UCE_ADMIN']}>
                                 <HomePage />
+                            </RoleGuard>
+                        }
+                    />
+                    <Route
+                        path="/admin/moderation"
+                        element={
+                            <RoleGuard allowedRoles={['UCE_ADMIN']}>
+                                <AdminPendingVenturesPage onBack={() => navigate(defaultPath)} />
                             </RoleGuard>
                         }
                     />

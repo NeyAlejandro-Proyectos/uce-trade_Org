@@ -13,10 +13,11 @@ type Props = {
     onLogout: () => void;
     onOpenProfile?: () => void;
     onOpenVentures?: () => void;
+    onOpenModeration?: () => void;
     loggingOut?: boolean;
 };
 
-export default function UserMenu({ user, onLogout, onOpenProfile, onOpenVentures, loggingOut = false }: Props) {
+export default function UserMenu({ user, onLogout, onOpenProfile, onOpenVentures, onOpenModeration, loggingOut = false }: Props) {
     return (
         <Paper variant="outlined" sx={{ p: 4, borderRadius: 4, width: '100%', maxWidth: 440 }}>
             <Typography variant="h4" component="h1" sx={{ fontWeight: 800, color: 'primary.main' }}>
@@ -30,11 +31,16 @@ export default function UserMenu({ user, onLogout, onOpenProfile, onOpenVentures
                     My ventures
                 </Button>
             )}
+            {user.role === 'UCE_ADMIN' && onOpenModeration && (
+                <Button onClick={onOpenModeration} sx={{ mt: 3 }}>
+                    Pending ventures review
+                </Button>
+            )}
             {onOpenProfile && (
                 <Button
-                    variant={user.role === 'UCE_STUDENT' && onOpenVentures ? 'outlined' : 'contained'}
+                    variant={onOpenVentures || onOpenModeration ? 'outlined' : 'contained'}
                     onClick={onOpenProfile}
-                    sx={{ mt: user.role === 'UCE_STUDENT' && onOpenVentures ? 2 : 3 }}
+                    sx={{ mt: onOpenVentures || onOpenModeration ? 2 : 3 }}
                 >
                     My profile
                 </Button>
