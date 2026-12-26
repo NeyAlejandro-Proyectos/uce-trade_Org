@@ -1,0 +1,34 @@
+name: Deploy QA
+# UT-176: test branch -> QA environment only.
+
+on:
+  push:
+    branches: [test]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-qa
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/reusable-deploy.yml
+    with:
+      environment: qa
+      env_short: qa
+      s3_bucket: uce-trade-frontend-qa-9593
+    secrets: inherit
+
+  android:
+    uses: ./.github/workflows/reusable-android.yml
+    with:
+      environment: qa
+      env_short: qa
+    secrets: inherit
+
+  desktop:
+    uses: ./.github/workflows/reusable-desktop.yml
+    with:
+      environment: qa
+      env_short: qa
+    secrets: inherit

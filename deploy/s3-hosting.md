@@ -7,8 +7,8 @@
   - Website endpoint: `http://uce-trade-frontend-qa-9593.s3-website-us-east-1.amazonaws.com`
   - Public Cloudflare HTTPS endpoint (via Nginx `api-gateway`): `https://app.ucetrade.me`
 - **Production:**
-  - Bucket: `uce-trade-frontend-prod-7717`
-  - Website endpoint: `http://uce-trade-frontend-prod-7717.s3-website-us-east-1.amazonaws.com`
+  - Bucket: `uce-trade-frontend-prod-4598`
+  - Website endpoint: `http://uce-trade-frontend-prod-4598.s3-website-us-east-1.amazonaws.com`
 
 ## Static Website Hosting & SPA Fallback
 
