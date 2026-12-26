@@ -45,6 +45,7 @@ export function usePendingVentures() {
             setActionError(null);
         },
         onError: (error) => {
+            void queryClient.invalidateQueries({ queryKey: PENDING_VENTURES_KEY });
             setActionError(
                 error instanceof Error && error.message && !error.message.includes('Failed to fetch')
                     ? error.message

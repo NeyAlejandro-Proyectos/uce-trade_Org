@@ -1,5 +1,6 @@
 import { keycloak } from '../config/keycloak';
 import type { ModerationDecision, PendingVenture } from '../model/adminModeration';
+import { getCategoryNameById } from '../model/venture';
 
 const API_URL = import.meta.env.VITE_API_URL ?? '';
 
@@ -16,6 +17,7 @@ type RawPendingVentureDto = {
     description?: string | null;
     category?: string | null;
     categoryName?: string | null;
+    categoryId?: string | null;
     price: number | string;
     status?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
     studentName?: string | null;
@@ -30,7 +32,7 @@ function normalizePendingVenture(dto: RawPendingVentureDto): PendingVenture {
         id: String(dto.id),
         title: dto.title,
         description: dto.description ?? '',
-        category: dto.category ?? dto.categoryName ?? 'General',
+        category: dto.category ?? dto.categoryName ?? getCategoryNameById(dto.categoryId),
         price: Number(dto.price) || 0,
         status: dto.status ?? 'PENDING',
         studentName: dto.studentName ?? dto.ownerName ?? null,
