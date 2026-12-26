@@ -14,10 +14,11 @@ type Props = {
     onOpenProfile?: () => void;
     onOpenVentures?: () => void;
     onOpenModeration?: () => void;
+    onOpenCommission?: () => void;
     loggingOut?: boolean;
 };
 
-export default function UserMenu({ user, onLogout, onOpenProfile, onOpenVentures, onOpenModeration, loggingOut = false }: Props) {
+export default function UserMenu({ user, onLogout, onOpenProfile, onOpenVentures, onOpenModeration, onOpenCommission, loggingOut = false }: Props) {
     return (
         <Paper variant="outlined" sx={{ p: 4, borderRadius: 4, width: '100%', maxWidth: 440 }}>
             <Typography variant="h4" component="h1" sx={{ fontWeight: 800, color: 'primary.main' }}>
@@ -34,6 +35,11 @@ export default function UserMenu({ user, onLogout, onOpenProfile, onOpenVentures
             {user.role === 'UCE_ADMIN' && onOpenModeration && (
                 <Button onClick={onOpenModeration} sx={{ mt: 3 }}>
                     Pending ventures review
+                </Button>
+            )}
+            {user.role === 'UCE_ADMIN' && onOpenCommission && (
+                <Button variant="outlined" onClick={onOpenCommission} sx={{ mt: 2 }}>
+                    Commission settings
                 </Button>
             )}
             {onOpenProfile && (
