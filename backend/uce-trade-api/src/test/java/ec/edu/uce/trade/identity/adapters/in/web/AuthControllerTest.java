@@ -319,7 +319,7 @@ class AuthControllerTest {
     @Test
     void corsAllowsS3ProdAndConfiguredOrigins() throws Exception {
         for (String origin : new String[] {
-                "http://uce-trade-frontend-prod-7717.s3-website-us-east-1.amazonaws.com",
+                "http://uce-trade-frontend-prod-4598.s3-website-us-east-1.amazonaws.com",
                 "https://qa.ucetrade.edu.ec"
         }) {
             mockMvc.perform(options("/api/v1/auth/register")
