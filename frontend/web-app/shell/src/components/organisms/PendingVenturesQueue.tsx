@@ -22,7 +22,7 @@ export default function PendingVenturesQueue({ ventures, onApprove, onReject }: 
                     borderColor: '#D9DEE7',
                 }}
             >
-                <Typography variant="h6" sx={{ fontWeight: 800, color: 'primary.main' }}>
+                <Typography variant="h6" component="h2" sx={{ fontWeight: 800, color: 'primary.main' }}>
                     No pending ventures to review
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1, maxWidth: 460, mx: 'auto' }}>

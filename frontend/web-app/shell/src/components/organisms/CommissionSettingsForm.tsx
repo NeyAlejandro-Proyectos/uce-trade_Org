@@ -53,7 +53,7 @@ export default function CommissionSettingsForm({
                         borderColor: '#D9DEE7',
                     }}
                 >
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'primary.main' }}>
+                    <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 800, color: 'primary.main' }}>
                         Current platform commission
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
@@ -76,7 +76,7 @@ export default function CommissionSettingsForm({
                 </Paper>
 
                 <Paper variant="outlined" sx={{ p: 3, flex: 1.4, width: '100%', borderRadius: 4 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 800, color: 'primary.main' }}>
+                    <Typography variant="h6" component="h2" sx={{ fontWeight: 800, color: 'primary.main' }}>
                         Update commission percentage
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
