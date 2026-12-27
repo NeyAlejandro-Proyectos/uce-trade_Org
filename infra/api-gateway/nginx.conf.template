@@ -194,6 +194,19 @@ server {
         proxy_read_timeout 3600s;
     }
 
+        # /landing/ -> Astro landing page (prefix stripped: the container serves at the root) (UT-181)
+        location = /landing {
+            return 301 $forwarded_proto://$host/landing/;
+        }
+
+        location /landing/ {
+            proxy_pass http://landing:80/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $forwarded_proto;
+        }
+
     # Everything else -> web app hosted on the S3 website endpoint
     resolver 127.0.0.11 valid=30s;
     set $frontend_s3 "${FRONTEND_S3_HOST}";
