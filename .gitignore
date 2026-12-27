@@ -27,6 +27,8 @@ replay_pid*
 node_modules/
 dist/
 dist-ssr/
+frontend/web-app/wasm-image-compressor/pkg/
+frontend/web-app/shell/public/wasm/
 .astro/
 .tauri/
 .turbo/

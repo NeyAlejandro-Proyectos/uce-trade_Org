@@ -33,6 +33,8 @@ jobs:
             done
           done
           test -d frontend/web-app/wasm-image-compressor
+          test -f frontend/web-app/wasm-image-compressor/Cargo.toml
+          test -f frontend/web-app/wasm-image-compressor/src/lib.rs
           test -d infra/api-gateway
           test -f backend/uce-trade-api/pom.xml
           test -d backend/uce-trade-api/src/main/resources/graphql
@@ -60,8 +62,39 @@ jobs:
       - name: Run front-end unit tests (Vitest via Turborepo)
         run: npx turbo run test
 
+      - name: Setup Rust toolchain (wasm32-unknown-unknown)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust Wasm build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/web-app/wasm-image-compressor
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
+      - name: Build WebAssembly image compressor (NFR-21)
+        working-directory: frontend/web-app/wasm-image-compressor
+        run: wasm-pack build --target web --release --out-dir pkg
+
+      - name: Copy Wasm module into shell public assets
+        run: |
+          mkdir -p frontend/web-app/shell/public/wasm
+          cp frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor.js \
+             frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor_bg.wasm \
+             frontend/web-app/shell/public/wasm/
+
       - name: Build front-end workspaces (Turborepo)
         run: npx turbo run build
+
+      - name: Verify Wasm module is included in build output
+        run: |
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor.js
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor_bg.wasm
 
       - name: Setup Java 21 & build Spring Boot Modular Monolith (Maven)
         uses: actions/setup-java@v4

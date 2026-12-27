@@ -1,6 +1,8 @@
 import type { ProfileForm, UserProfile } from '../model/profile';
 import { ValidationError } from './authApi';
 import { keycloak } from '../config/keycloak';
+import { uploadUserAvatar, type UploadedImageResult } from './mediaApi';
+import type { ImageCompressionOptions } from '../utils/imageCompressor';
 
 const API_URL = import.meta.env.VITE_API_URL ?? '';
 
@@ -46,4 +48,12 @@ export async function updateMyProfile(data: ProfileForm): Promise<UserProfile> {
         throw new ValidationError(problem.detail ?? 'Request validation failed', problem.errors ?? {});
     }
     throw new Error('Something went wrong. Try again.');
+}
+
+// Compresses the avatar client-side with Wasm (NFR-21, UT-183) before uploading to AWS S3.
+export function uploadAvatarImage(
+    file: File,
+    options?: ImageCompressionOptions,
+): Promise<UploadedImageResult> {
+    return uploadUserAvatar(file, options);
 }
