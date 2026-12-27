@@ -1,0 +1,68 @@
+---
+import Button from '@/components/ui/Button.astro';
+import { site } from '@/config/site';
+import { DEFAULT_LANDING_CONTENT } from '@/lib/contentful';
+
+interface Props {
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  primaryCtaLabel?: string;
+  secondaryCtaLabel?: string;
+  secondaryCtaHref?: string;
+}
+
+const {
+  eyebrow = DEFAULT_LANDING_CONTENT.heroEyebrow,
+  title = DEFAULT_LANDING_CONTENT.heroTitle,
+  description = DEFAULT_LANDING_CONTENT.heroDescription,
+  primaryCtaLabel = DEFAULT_LANDING_CONTENT.heroPrimaryCtaLabel,
+  secondaryCtaLabel = DEFAULT_LANDING_CONTENT.heroSecondaryCtaLabel,
+  secondaryCtaHref = DEFAULT_LANDING_CONTENT.heroSecondaryCtaHref,
+} = Astro.props;
+
+const commissionPreview = [
+  { label: 'Service price', value: '$20.00' },
+  { label: 'Platform commission (10%)', value: '-$2.00' },
+  { label: 'Your net earnings', value: '$18.00' },
+];
+---
+
+<section class="bg-surface-alt py-20 md:py-28">
+  <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
+    <div>
+      <p class="font-semibold text-brand">{eyebrow}</p>
+      <h1 class="mt-3 max-w-3xl text-4xl font-bold text-balance text-brand md:text-6xl">
+        {title}
+      </h1>
+      <p class="mt-6 max-w-prose text-lg text-muted">
+        {description}
+      </p>
+      <div class="mt-8 flex flex-wrap gap-4">
+        <Button href={site.appUrl}>{primaryCtaLabel}</Button>
+        <Button href={secondaryCtaHref} variant="secondary">{secondaryCtaLabel}</Button>
+      </div>
+    </div>
+
+    <!-- Illustrative example only; figures are not real metrics. -->
+    <figure class="rounded-lg border border-line bg-surface p-6 shadow-sm">
+      <figcaption class="text-sm font-semibold tracking-wide text-muted uppercase">
+        Illustrative example: commission preview
+      </figcaption>
+      <p class="mt-3 text-xl font-bold text-brand">Math tutoring, 1 hour</p>
+      <dl class="mt-4 divide-y divide-line">
+        {
+          commissionPreview.map((item) => (
+            <div class="flex justify-between py-3">
+              <dt class="text-muted">{item.label}</dt>
+              <dd class="font-semibold text-ink">{item.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <p class="mt-4 inline-block rounded-md bg-accent px-3 py-1 text-sm font-semibold text-brand">
+        Status: PENDING review
+      </p>
+    </figure>
+  </div>
+</section>

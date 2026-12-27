@@ -1,0 +1,30 @@
+---
+import Button from '@/components/ui/Button.astro';
+import Section from '@/components/ui/Section.astro';
+import { site } from '@/config/site';
+import { DEFAULT_LANDING_CONTENT } from '@/lib/contentful';
+
+interface Props {
+  title?: string;
+  description?: string;
+  primaryLabel?: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+}
+
+const {
+  title = DEFAULT_LANDING_CONTENT.ctaTitle,
+  description = DEFAULT_LANDING_CONTENT.ctaDescription,
+  primaryLabel = DEFAULT_LANDING_CONTENT.ctaPrimaryLabel,
+  secondaryLabel = DEFAULT_LANDING_CONTENT.ctaSecondaryLabel,
+  secondaryHref = DEFAULT_LANDING_CONTENT.ctaSecondaryHref,
+} = Astro.props;
+---
+
+<Section id="get-started" title={title}>
+  <p class="max-w-prose text-lg text-muted">{description}</p>
+  <div class="mt-8 flex flex-wrap gap-4">
+    <Button href={site.appUrl}>{primaryLabel}</Button>
+    <Button href={secondaryHref} variant="secondary">{secondaryLabel}</Button>
+  </div>
+</Section>

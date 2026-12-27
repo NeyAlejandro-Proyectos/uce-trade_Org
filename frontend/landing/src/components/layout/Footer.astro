@@ -1,0 +1,33 @@
+---
+import { navigation, site } from '@/config/site';
+---
+
+<footer class="bg-brand-strong text-white">
+  <div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-3">
+    <div>
+      <p class="text-lg font-bold">{site.name}</p>
+      <p class="mt-2 max-w-prose">Web Programming, Group 7. Universidad Central del Ecuador.</p>
+    </div>
+
+    <nav aria-label="Footer">
+      <ul class="grid grid-cols-2 gap-x-6">
+        {
+          navigation.map(({ label, href }) => (
+            <li>
+              <a href={href} class="inline-flex min-h-11 items-center hover:underline">
+                {label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div>
+      <p class="font-bold">Contact</p>
+      <a href={site.repoUrl} class="inline-flex min-h-11 items-center underline">
+        GitHub repository
+      </a>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,32 @@
+---
+import Section from '@/components/ui/Section.astro';
+import Card from '@/components/ui/Card.astro';
+
+const roles = [
+  {
+    title: 'UCE Student',
+    text: 'Creates and manages their own ventures and services, checking commission and net earnings before submitting.',
+  },
+  {
+    title: 'UCE Client',
+    text: 'Searches for products and services shared within the UCE community and buys from them.',
+  },
+  {
+    title: 'UCE Admin',
+    text: 'Handles moderation and oversight so listings and accounts stay in order.',
+  },
+];
+---
+
+<Section
+  id="about"
+  title="About the project"
+  intro="UCE Trade is Group 7's capstone marketplace for the Universidad Central del Ecuador (UCE)."
+>
+  <p class="max-w-prose text-muted">
+    It brings student offers and campus buyers together in one space, organized around three roles:
+  </p>
+  <div class="mt-8 grid gap-6 md:grid-cols-3">
+    {roles.map((role) => <Card title={role.title}>{role.text}</Card>)}
+  </div>
+</Section>
