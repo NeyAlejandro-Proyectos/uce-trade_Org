@@ -8,7 +8,15 @@ test('UT-160: student can create (PENDING), edit, and delete a venture', async (
     const updatedTitle = `E2E Venture Edited ${uniqueSuffix}`;
 
     await loginViaKeycloak(page, email, password);
-    await page.goto('/student/ventures');
+
+    // Navegar a My ventures desde la UI (sin page.goto para no perder los tokens en memoria)
+    const myVenturesNav = page
+        .getByRole('link', { name: /my ventures|mis emprendimientos|ventures|emprendimientos/i })
+        .or(page.getByRole('button', { name: /my ventures|mis emprendimientos|ventures|emprendimientos/i }))
+        .first();
+    await expect(myVenturesNav).toBeVisible({ timeout: 15_000 });
+    await myVenturesNav.click();
+    await expect(page).toHaveURL(/\/student\/ventures/);
 
     // 1. Crear emprendimiento (debe quedar en PENDING)
     await page.getByRole('button', { name: /nuevo|crear|new|create/i }).first().click();

@@ -34,23 +34,43 @@ export function getCreds(role: E2ERole): RoleCreds {
 export async function loginViaKeycloak(page: Page, email: string, password: string) {
     await page.goto('/login');
 
-    const loginButton = page.getByRole('button', { name: /iniciar sesión|login|sign in|entrar/i });
+    // 1. Llenar el correo en /login si la app lo pide antes de redirigir a Keycloak
+    const appEmailInput = page
+        .locator('input[type="email"]')
+        .or(page.getByLabel(/email|correo|usuario/i))
+        .first();
+    if (await appEmailInput.isVisible().catch(() => false)) {
+        await appEmailInput.fill(email);
+    }
+
+    // 2. Presionar Continue / Continuar (o login / sign in / iniciar sesión / entrar)
+    const loginButton = page
+        .getByRole('button', { name: /continue|continuar|iniciar sesión|login|sign in|entrar/i })
+        .first();
     if (await loginButton.isVisible().catch(() => false)) {
         await loginButton.click();
     }
 
-    // Esperar a entrar a Keycloak (mismo dominio, ruta /auth/realms/)
+    // 3. Esperar a entrar a Keycloak (mismo dominio, ruta /auth/realms/)
     await page.waitForURL((url) => url.pathname.startsWith('/auth/realms/'), { timeout: 20_000 }).catch(() => {
         // Por si ya muestra el formulario en el flujo actual
     });
 
-    const usernameField = page.locator('#username').or(page.getByLabel(/username|email|correo|usuario/i));
-    const passwordField = page.locator('#password').or(page.getByLabel(/password|contraseña/i));
-    const submitButton = page.locator('#kc-login').or(page.getByRole('button', { name: /sign in|iniciar sesión|log in|entrar/i }));
+    // 4. En Keycloak, username es opcional porque la app envía login_hint
+    const usernameField = page.locator('#username').or(page.getByLabel(/username|email|correo|usuario/i)).first();
+    if (await usernameField.isVisible().catch(() => false)) {
+        const currentValue = await usernameField.inputValue().catch(() => '');
+        if (!currentValue) {
+            await usernameField.fill(email);
+        }
+    }
 
-    await usernameField.first().fill(email);
-    await passwordField.first().fill(password);
-    await submitButton.first().click();
+    const passwordField = page.locator('#password').or(page.getByLabel(/password|contraseña/i)).first();
+    const submitButton = page.locator('#kc-login').or(page.getByRole('button', { name: /sign in|iniciar sesión|log in|entrar/i })).first();
+
+    await expect(passwordField).toBeVisible({ timeout: 20_000 });
+    await passwordField.fill(password);
+    await submitButton.click();
 
     // Esperar a volver a la app ya logueado
     await page.waitForURL(
