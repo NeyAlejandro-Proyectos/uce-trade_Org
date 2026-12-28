@@ -90,6 +90,8 @@ public class SecurityConfig {
                         // 3.1 Identity & Profiles
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/me").hasAnyRole(STUDENT, CLIENT, ADMIN)
                         .requestMatchers(HttpMethod.PUT, "/api/v1/users/me").hasAnyRole(STUDENT, CLIENT)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/users/me/avatar").hasAnyRole(STUDENT, CLIENT)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/users/me/avatar").hasAnyRole(STUDENT, CLIENT)
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/*").permitAll()
 
                         // 3.2 Ventures (student management first, so "/me" is not taken as a public venture id)

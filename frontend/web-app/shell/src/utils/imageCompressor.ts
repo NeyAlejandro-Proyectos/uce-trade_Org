@@ -13,6 +13,8 @@ export interface WasmImageCompressorModule {
 export interface ImageCompressionOptions {
     /** Maximum output image width in pixels. Defaults to 1600. */
     maxWidth?: number;
+    /** Optional maximum output image height in pixels (preserves aspect ratio within maxWidth x maxHeight). */
+    maxHeight?: number;
     /** Target maximum output size in bytes. Defaults to 500,000 (<500 KB). */
     maxBytes?: number;
     /** Maximum raw file size allowed if Wasm fails to load. Defaults to 5 MB. */
@@ -98,6 +100,30 @@ function enforceFallbackLimit(file: File, maxFallbackBytes: number): CompressedI
     };
 }
 
+async function resolveBoundedMaxWidth(
+    file: File,
+    maxWidth: number,
+    maxHeight?: number,
+): Promise<number> {
+    if (!maxHeight || typeof createImageBitmap !== 'function') {
+        return maxWidth;
+    }
+
+    let bitmap: ImageBitmap | null = null;
+    try {
+        bitmap = await createImageBitmap(file);
+        if (bitmap.height > maxHeight && bitmap.width > 0) {
+            const widthForMaxHeight = Math.max(1, Math.round((maxHeight * bitmap.width) / bitmap.height));
+            return Math.min(maxWidth, widthForMaxHeight);
+        }
+        return maxWidth;
+    } catch {
+        return maxWidth;
+    } finally {
+        bitmap?.close();
+    }
+}
+
 /**
  * Compresses an image file client-side using the lazy-loaded Wasm module.
  * Falls back to the original file if the Wasm module cannot be loaded or fails,
@@ -120,8 +146,9 @@ export async function compressImage(
     }
 
     try {
+        const effectiveMaxWidth = await resolveBoundedMaxWidth(file, maxWidth, options.maxHeight);
         const inputBytes = new Uint8Array(await file.arrayBuffer());
-        const compressedBytes = wasm.compress_image(inputBytes, maxWidth, maxBytes);
+        const compressedBytes = wasm.compress_image(inputBytes, effectiveMaxWidth, maxBytes);
         const copy = new Uint8Array(compressedBytes.byteLength);
         copy.set(compressedBytes);
         const compressedFile = new File([copy], toJpegFileName(file.name), {

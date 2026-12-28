@@ -2,6 +2,7 @@ package ec.edu.uce.trade.identity.adapters.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -205,5 +206,25 @@ class SecurityConfigTest {
     void otherEndpointsRequireAToken() throws Exception {
         mockMvc.perform(get("/api/v1/config/commission"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void avatarEndpointsAllowStudentsAndClientsOnly() throws Exception {
+        mockMvc.perform(post("/api/v1/users/me/avatar")).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/v1/users/me/avatar")).andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/v1/users/me/avatar")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_UCE_ADMIN"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/v1/users/me/avatar")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_UCE_ADMIN"))))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/users/me/avatar")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_UCE_STUDENT"))))
+                .andExpect(passedSecurity());
+        mockMvc.perform(delete("/api/v1/users/me/avatar")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_UCE_CLIENT"))))
+                .andExpect(passedSecurity());
     }
 }

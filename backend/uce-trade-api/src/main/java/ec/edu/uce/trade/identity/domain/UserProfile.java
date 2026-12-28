@@ -89,6 +89,32 @@ public record UserProfile(
         );
     }
 
+    /**
+     * Returns a copy with only {@code avatarUrl} replaced (or cleared when {@code null}).
+     */
+    public UserProfile withAvatarUrl(String newAvatarUrl) {
+        String avatarValue = trimToNull(newAvatarUrl);
+        if (avatarValue != null && !avatarValue.startsWith("https://")) {
+            throw new IdentityValidationException("Avatar URL must start with https://");
+        }
+        requireMaxLength(avatarValue, MAX_AVATAR_URL_LENGTH, "Avatar URL");
+
+        return new UserProfile(
+                id,
+                keycloakId,
+                email,
+                role,
+                accountType,
+                fullName,
+                faculty,
+                bio,
+                phone,
+                avatarValue,
+                createdAt,
+                updatedAt
+        );
+    }
+
     private static String trimToNull(String value) {
         if (value == null || value.isBlank()) {
             return null;
