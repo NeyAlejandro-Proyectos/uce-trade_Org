@@ -135,8 +135,15 @@ jobs:
     name: 2b. Playwright E2E Tests (QA)
     runs-on: ubuntu-latest
     needs: build-and-unit-tests
-    if: github.event_name == 'push' && github.ref == 'refs/heads/test'
-    environment: qa
+    env:
+      E2E_BASE_URL: http://localhost
+      E2E_KEYCLOAK_URL: http://localhost/auth
+      E2E_STUDENT_EMAIL: e2e.student@uce.edu.ec
+      E2E_STUDENT_PASSWORD: CiStudentPass2026!
+      E2E_CLIENT_EMAIL: e2e.client@example.com
+      E2E_CLIENT_PASSWORD: CiClientPass2026!
+      E2E_ADMIN_EMAIL: e2e.admin@uce.edu.ec
+      E2E_ADMIN_PASSWORD: CiAdminPass2026!
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -150,25 +157,60 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build web-app shell for localhost CI gateway
+        env:
+          VITE_API_URL: ""
+          VITE_KEYCLOAK_URL: http://localhost/auth
+          VITE_KEYCLOAK_REALM: uce-trade
+          VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
+          VITE_APP_ENV: qa
+        run: npm run build --workspace=@uce-trade/shell
+
+      - name: Start ephemeral CI stack (Docker Compose)
+        run: docker compose -f deploy/docker-compose.ci.yml up -d --build
+
+      - name: Wait for API health and Keycloak realm
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 120); do
+            api_ok=false
+            kc_ok=false
+            if curl -fsS http://localhost/actuator/health | grep -q '"status":"UP"'; then
+              api_ok=true
+            fi
+            if curl -fsS http://localhost/auth/realms/uce-trade/.well-known/openid-configuration >/dev/null 2>&1; then
+              kc_ok=true
+            fi
+            if [ "$api_ok" = true ] && [ "$kc_ok" = true ]; then
+              echo "CI stack is ready after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "CI stack did not become ready in time" >&2
+          docker compose -f deploy/docker-compose.ci.yml logs --tail=100
+          exit 1
+
+      - name: Seed ephemeral E2E users in Keycloak
+        run: tr -d '\r' < deploy/ci/seed-e2e-users.sh | bash
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
       - name: Run End-to-End (E2E) UI Suite (Playwright)
-        env:
-          E2E_BASE_URL: https://grupo7qa.programacionwebuce.net
-          E2E_KEYCLOAK_URL: https://grupo7qa.programacionwebuce.net
-          E2E_STUDENT_EMAIL: ${{ secrets.E2E_STUDENT_EMAIL }}
-          E2E_STUDENT_PASSWORD: ${{ secrets.E2E_STUDENT_PASSWORD }}
-          E2E_CLIENT_EMAIL: ${{ secrets.E2E_CLIENT_EMAIL }}
-          E2E_CLIENT_PASSWORD: ${{ secrets.E2E_CLIENT_PASSWORD }}
-          E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
-          E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
         run: npm run test:e2e
 
-      - name: Verify E2E artifact prerequisites
-        run: |
-          test -f frontend/web-app/shell/README.md
-          test -f frontend/landing/src/pages/index.astro
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-report
+          path: frontend/web-app/playwright-report/
+          if-no-files-found: warn
+
+      - name: Stop ephemeral CI stack
+        if: always()
+        run: docker compose -f deploy/docker-compose.ci.yml down -v
 
   load-and-security-tests:
     name: 3. Load Testing (k6) & Security Scan (OWASP ZAP)
