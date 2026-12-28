@@ -1,5 +1,17 @@
-import { useRef, type ChangeEvent } from 'react';
-import { Alert, Avatar, Box, Paper, Stack, Typography } from '@mui/material';
+import { useRef, useState, type ChangeEvent } from 'react';
+import {
+    Alert,
+    Avatar,
+    Box,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogContentText,
+    DialogTitle,
+    Paper,
+    Stack,
+    Typography,
+} from '@mui/material';
 import type { UseFormReturn } from 'react-hook-form';
 import FormField from '../molecules/FormField';
 import TextInput from '../atoms/TextInput';
@@ -36,6 +48,7 @@ export default function ProfileForm({
     avatarError = null,
 }: ProfileFormProps) {
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
     const isBusyWithAvatar = isUploadingAvatar || isRemovingAvatar;
     const displayName = profile.fullName || profile.email;
 
@@ -45,6 +58,11 @@ export default function ProfileForm({
         if (file && onUploadAvatar) {
             onUploadAvatar(file);
         }
+    };
+
+    const handleConfirmRemove = () => {
+        setConfirmRemoveOpen(false);
+        onRemoveAvatar?.();
     };
 
     return (
@@ -98,7 +116,7 @@ export default function ProfileForm({
                                             variant="text"
                                             color="error"
                                             fullWidth={false}
-                                            onClick={onRemoveAvatar}
+                                            onClick={() => setConfirmRemoveOpen(true)}
                                             disabled={isBusyWithAvatar || isSaving}
                                         >
                                             {isRemovingAvatar ? 'Removing...' : 'Remove photo'}
@@ -150,6 +168,42 @@ export default function ProfileForm({
                     </Stack>
                 </Paper>
             </Stack>
+
+            <Dialog
+                open={confirmRemoveOpen}
+                onClose={isRemovingAvatar ? undefined : () => setConfirmRemoveOpen(false)}
+                aria-labelledby="remove-photo-dialog-title"
+                aria-describedby="remove-photo-dialog-description"
+                maxWidth="xs"
+                fullWidth
+            >
+                <DialogTitle id="remove-photo-dialog-title" sx={{ fontWeight: 800, color: 'primary.main' }}>
+                    Remove profile photo?
+                </DialogTitle>
+                <DialogContent>
+                    <DialogContentText id="remove-photo-dialog-description">
+                        Are you sure you want to remove your profile photo? Your initials will be shown instead.
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+                    <Button
+                        variant="outlined"
+                        fullWidth={false}
+                        onClick={() => setConfirmRemoveOpen(false)}
+                        disabled={isRemovingAvatar}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        color="error"
+                        fullWidth={false}
+                        onClick={handleConfirmRemove}
+                        disabled={isRemovingAvatar}
+                    >
+                        {isRemovingAvatar ? 'Removing...' : 'Confirm'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Box>
     );
 }

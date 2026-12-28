@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppNavBar } from '../components/organisms/AppNavBar';
 import {
@@ -225,11 +225,37 @@ describe('Avatar upload & removal (US-28 / UT-122)', () => {
             );
         });
 
-        // Remove photo clears avatar and restores initials in both places
+        // Clicking "Remove photo" opens confirmation dialog without calling DELETE (US-28 AC5)
         const removeBtn = screen.getByRole('button', { name: 'Remove photo' }) as HTMLButtonElement;
         await waitFor(() => expect(removeBtn.disabled).toBe(false));
         fireEvent.click(removeBtn);
+
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText(/remove profile photo/i)).toBeTruthy();
+
+        const deleteCalls = () =>
+            fetchMock.mock.calls.filter(
+                ([url, init]) =>
+                    String(url).endsWith('/api/v1/users/me/avatar') &&
+                    (init as RequestInit | undefined)?.method === 'DELETE',
+            );
+        expect(deleteCalls()).toHaveLength(0);
+
+        // Cancelling closes the dialog and does NOT call DELETE
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(deleteCalls()).toHaveLength(0);
+        expect(screen.getByTestId('profile-avatar').querySelector('img')?.getAttribute('src')).toBe(
+            UPDATED_AVATAR_URL,
+        );
+
+        // Confirming calls DELETE, clears avatar and restores initials in both places
+        fireEvent.click(removeBtn);
+        const confirmDialog = await screen.findByRole('dialog');
+        fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Confirm' }));
+
         await waitFor(() => {
+            expect(deleteCalls()).toHaveLength(1);
             expect(screen.getByTestId('profile-avatar').querySelector('img')).toBeNull();
             expect(screen.getByTestId('profile-avatar').textContent).toBe('SA');
             expect(screen.getByTestId('navbar-avatar').querySelector('img')).toBeNull();
