@@ -40,7 +40,8 @@
         "https://localhost/*",
         "https://grupo7qa.programacionwebuce.net/*",
         "https://grupo7prod.programacionwebuce.net/*",
-        "ec.edu.uce.trade://auth/callback"
+        "ec.edu.uce.trade://auth/callback",
+        "ec.edu.uce.trade.qa://auth/callback"
       ],
       "webOrigins": [
         "http://localhost:5173",
