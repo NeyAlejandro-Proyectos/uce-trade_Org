@@ -1,0 +1,23 @@
+---
+interface Props {
+  href: string;
+  variant?: 'primary' | 'secondary';
+}
+
+const { href, variant = 'primary' } = Astro.props;
+
+const variants = {
+  primary: 'bg-brand text-white hover:bg-brand-strong',
+  secondary: 'border border-brand text-brand hover:bg-surface-alt',
+};
+---
+
+<a
+  href={href}
+  class:list={[
+    'inline-flex min-h-11 items-center justify-center rounded-md px-6 py-3 font-semibold',
+    variants[variant],
+  ]}
+>
+  <slot />
+</a>
