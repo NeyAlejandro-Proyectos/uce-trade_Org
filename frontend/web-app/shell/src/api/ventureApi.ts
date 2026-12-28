@@ -8,6 +8,8 @@ import {
     type VentureStatus,
 } from '../model/venture';
 import { ValidationError } from './authApi';
+import { compressMediaImage } from './mediaApi';
+import type { CompressedImageResult, ImageCompressionOptions } from '../utils/imageCompressor';
 
 export class ForbiddenError extends Error {}
 export class NotFoundError extends Error {}
@@ -177,4 +179,12 @@ export async function deleteVenture(id: string): Promise<void> {
     if (!response.ok) {
         await throwApiError(response, 'Could not delete the venture. Try again.');
     }
+}
+
+// Compresses a venture gallery image client-side with Wasm (NFR-21, UT-183).
+export function compressVentureImage(
+    file: File,
+    options?: ImageCompressionOptions,
+): Promise<CompressedImageResult> {
+    return compressMediaImage(file, options);
 }

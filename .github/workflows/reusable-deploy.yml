@@ -105,6 +105,32 @@ jobs:
           node-version: 22
           cache: "npm"
 
+      - name: Setup Rust toolchain (wasm32-unknown-unknown)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust Wasm build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/web-app/wasm-image-compressor
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
+      - name: Build WebAssembly image compressor (NFR-21)
+        working-directory: frontend/web-app/wasm-image-compressor
+        run: wasm-pack build --target web --release --out-dir pkg
+
+      - name: Copy Wasm module into shell public assets
+        run: |
+          mkdir -p frontend/web-app/shell/public/wasm
+          cp frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor.js \
+             frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor_bg.wasm \
+             frontend/web-app/shell/public/wasm/
+
       - name: Install dependencies and build shell for S3
         env:
           VITE_API_URL: ${{ vars.BASE_URL }}
@@ -115,6 +141,11 @@ jobs:
         run: |
           npm ci
           npm run build -w @uce-trade/shell
+
+      - name: Verify Wasm module is included in build output
+        run: |
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor.js
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor_bg.wasm
 
       - name: Configure AWS credentials
         if: vars.S3_SYNC_VIA_SERVER != 'true'

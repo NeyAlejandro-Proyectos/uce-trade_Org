@@ -31,6 +31,32 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Setup Rust toolchain (wasm32-unknown-unknown)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust Wasm build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/web-app/wasm-image-compressor
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
+      - name: Build WebAssembly image compressor (NFR-21)
+        working-directory: frontend/web-app/wasm-image-compressor
+        run: wasm-pack build --target web --release --out-dir pkg
+
+      - name: Copy Wasm module into shell public assets
+        run: |
+          mkdir -p frontend/web-app/shell/public/wasm
+          cp frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor.js \
+             frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor_bg.wasm \
+             frontend/web-app/shell/public/wasm/
+
       - name: Install dependencies
         run: npm ci
       - name: Build web and sync Android
@@ -44,6 +70,10 @@ jobs:
         run: |
           npm run build
           npx cap sync android
+      - name: Verify Wasm module is included in build output
+        run: |
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor.js
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor_bg.wasm
       - name: Build APK
         working-directory: frontend/web-app/shell/android
         run: |
