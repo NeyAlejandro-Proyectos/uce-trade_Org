@@ -63,6 +63,7 @@ jobs:
         working-directory: frontend/web-app/shell
         env:
           VITE_APP_ENV: ${{ inputs.env_short }}
+          VITE_NATIVE_AUTH_SCHEME: ${{ inputs.env_short == 'qa' && 'ec.edu.uce.trade.qa' || 'ec.edu.uce.trade' }}
           VITE_API_URL: ${{ vars.BASE_URL }}
           VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL }}
           VITE_KEYCLOAK_REALM: uce-trade
@@ -76,9 +77,16 @@ jobs:
           test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor_bg.wasm
       - name: Build APK
         working-directory: frontend/web-app/shell/android
+        env:
+          ANDROID_APP_ID: ${{ inputs.env_short == 'qa' && 'ec.edu.uce.trade.qa' || 'ec.edu.uce.trade' }}
+          ANDROID_APP_NAME: ${{ inputs.env_short == 'qa' && 'UCE Trade QA' || 'UCE Trade' }}
+          ANDROID_APP_SCHEME: ${{ inputs.env_short == 'qa' && 'ec.edu.uce.trade.qa' || 'ec.edu.uce.trade' }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug \
+            -PappId="${ANDROID_APP_ID}" \
+            -PappName="${ANDROID_APP_NAME}" \
+            -PappUrlScheme="${ANDROID_APP_SCHEME}"
       - uses: actions/upload-artifact@v4
         with:
           name: uce-trade-android-${{ inputs.env_short }}
