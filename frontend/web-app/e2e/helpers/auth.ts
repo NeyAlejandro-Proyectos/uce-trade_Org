@@ -80,7 +80,7 @@ export async function loginViaKeycloak(page: Page, email: string, password: stri
 }
 
 export async function logout(page: Page) {
-    const logoutBtn = page.getByRole('button', { name: /cerrar sesión|logout|sign out|salir/i }).first();
+    const logoutBtn = page.getByRole('button', { name: /cerrar sesión|log ?out|sign out|salir/i }).first();
     await expect(logoutBtn).toBeVisible();
     await logoutBtn.click();
     await page.waitForURL(/\/login/, { timeout: 20_000 });
