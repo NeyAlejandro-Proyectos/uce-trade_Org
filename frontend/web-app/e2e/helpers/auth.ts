@@ -34,7 +34,7 @@ export function getCreds(role: E2ERole): RoleCreds {
 export async function loginViaKeycloak(page: Page, email: string, password: string) {
     await page.goto('/login');
 
-    // 1. Llenar el correo en /login si la app lo pide antes de redirigir a Keycloak
+    // 1. Fill in the email on /login if the app prompts for it before redirecting to Keycloak
     const appEmailInput = page
         .locator('input[type="email"]')
         .or(page.getByLabel(/email|correo|usuario/i))
@@ -43,7 +43,7 @@ export async function loginViaKeycloak(page: Page, email: string, password: stri
         await appEmailInput.fill(email);
     }
 
-    // 2. Presionar Continue / Continuar (o login / sign in / iniciar sesión / entrar)
+    // 2. Click Continue / Continuar (or login / sign in / iniciar sesión / entrar)
     const loginButton = page
         .getByRole('button', { name: /continue|continuar|iniciar sesión|login|sign in|entrar/i })
         .first();
@@ -51,12 +51,12 @@ export async function loginViaKeycloak(page: Page, email: string, password: stri
         await loginButton.click();
     }
 
-    // 3. Esperar a entrar a Keycloak (mismo dominio, ruta /auth/realms/)
+    // 3. Wait for redirection to Keycloak (same origin, /auth/realms/ path)
     await page.waitForURL((url) => url.pathname.startsWith('/auth/realms/'), { timeout: 20_000 }).catch(() => {
-        // Por si ya muestra el formulario en el flujo actual
+        // In case the form is already displayed in the current flow
     });
 
-    // 4. En Keycloak, username es opcional porque la app envía login_hint
+    // 4. In Keycloak, username is optional because the app sends login_hint
     const usernameField = page.locator('#username').or(page.getByLabel(/username|email|correo|usuario/i)).first();
     if (await usernameField.isVisible().catch(() => false)) {
         const currentValue = await usernameField.inputValue().catch(() => '');
@@ -72,7 +72,7 @@ export async function loginViaKeycloak(page: Page, email: string, password: stri
     await passwordField.fill(password);
     await submitButton.click();
 
-    // Esperar a volver a la app ya logueado
+    // Wait to return to the app once logged in
     await page.waitForURL(
         (url) => !url.pathname.startsWith('/auth/') && !url.pathname.startsWith('/login'),
         { timeout: 30_000 }
