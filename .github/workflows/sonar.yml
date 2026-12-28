@@ -36,7 +36,7 @@ jobs:
           cache: "npm"
 
       - name: Install front-end dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Run front-end unit tests with coverage (Vitest)
         run: npm run test:coverage --workspace=@uce-trade/shell
@@ -65,7 +65,7 @@ jobs:
       # Exchanges the GitHub OIDC token for a short-lived SonarQube token, so no secret is stored
       - name: Authenticate with SonarQube Cloud
         id: auth
-        uses: SonarSource/sonarqube-auth-action@v1.2
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
 
       - name: Run SonarQube analysis
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
