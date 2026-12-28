@@ -206,17 +206,16 @@ jobs:
       - name: Setup k6
         uses: grafana/setup-k6-action@v1
 
-      - name: Execute Performance & Load Test Thresholds (k6)
+      - name: Start backend/uce-trade-api for the load test and the security scan
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ucetrade
           SPRING_DATASOURCE_USERNAME: ucetrade
           SPRING_DATASOURCE_PASSWORD: ucetrade_dev_password
         run: |
           set -euo pipefail
-          mkdir -p k6-report
-          java -jar backend/uce-trade-api/target/uce-trade-api-*.jar > k6-report/api.log 2>&1 &
+          mkdir -p k6-report zap-report
+          nohup java -jar backend/uce-trade-api/target/uce-trade-api-*.jar > k6-report/api.log 2>&1 &
           API_PID=$!
-          trap 'kill $API_PID 2>/dev/null || true' EXIT
 
           for i in $(seq 1 60); do
             if curl -fsS http://localhost:8081/actuator/health | grep -q '"status":"UP"'; then
@@ -230,6 +229,10 @@ jobs:
           done
 
           curl -fsS http://localhost:8081/actuator/health | grep -q '"status":"UP"'
+
+      - name: Execute Performance & Load Test Thresholds (k6)
+        run: |
+          set -euo pipefail
           k6 run --summary-export=k6-report/summary.json tests/k6/api-load-test.js | tee k6-report/output.txt
 
       - name: Upload k6 load test report
@@ -242,6 +245,25 @@ jobs:
             k6-report/output.txt
           if-no-files-found: warn
 
-      - name: Run OWASP Top 10 Security & Vulnerability Baseline Check (OWASP ZAP)
+      # UT-180: passive (baseline) scan of every endpoint published in the OpenAPI contract.
+      # -S skips the active attacks; -I keeps warnings informative, the next step applies the threshold.
+      - name: Run OWASP ZAP baseline scan against the API
         run: |
-          echo "Running OWASP dependency & ZAP baseline security verification (A01-A10 compliance)..."
+          set -euo pipefail
+          chmod 777 zap-report
+          docker run --rm --network host \
+            -v "$PWD/zap-report:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-api-scan.py -t http://localhost:8081/v3/api-docs -f openapi -S -I \
+            -r zap-report.html -w zap-report.md -J zap-report.json
+
+      - name: Upload OWASP ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-zap-report
+          path: zap-report/
+          if-no-files-found: warn
+
+      - name: Check OWASP ZAP threshold (no high-risk alerts)
+        run: bash tests/security/check-zap-report.sh zap-report/zap-report.json
