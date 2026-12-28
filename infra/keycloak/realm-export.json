@@ -32,6 +32,7 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "redirectUris": [
+        "http://localhost/*",
         "http://localhost:5173/*",
         "https://app.ucetrade.me/*",
         "http://uce-trade-frontend-qa-9593.s3-website-us-east-1.amazonaws.com/*",
@@ -43,6 +44,7 @@
         "ec.edu.uce.trade://auth/callback"
       ],
       "webOrigins": [
+        "http://localhost",
         "http://localhost:5173",
         "https://app.ucetrade.me",
         "http://uce-trade-frontend-qa-9593.s3-website-us-east-1.amazonaws.com",
@@ -54,7 +56,7 @@
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*##https://app.ucetrade.me/*##http://uce-trade-frontend-qa-9593.s3-website-us-east-1.amazonaws.com/*##https://grupo7qa.programacionwebuce.net/*##https://grupo7prod.programacionwebuce.net/*"
+        "post.logout.redirect.uris": "http://localhost/*##http://localhost:5173/*##https://app.ucetrade.me/*##http://uce-trade-frontend-qa-9593.s3-website-us-east-1.amazonaws.com/*##https://grupo7qa.programacionwebuce.net/*##https://grupo7prod.programacionwebuce.net/*"
       }
     }
   ]
