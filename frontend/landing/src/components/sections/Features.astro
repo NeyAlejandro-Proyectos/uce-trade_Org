@@ -1,8 +1,86 @@
 ---
+import Card from '@/components/ui/Card.astro';
 import Section from '@/components/ui/Section.astro';
+
+// Functions that already work in UCE Trade (docs/project-brief.md).
+// "icon" is the path of a 24 x 24 SVG drawing.
+const features = [
+  {
+    title: 'Student accounts',
+    text: 'Students sign up with their university email and log in through Keycloak, a dedicated identity service.',
+    icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',
+  },
+  {
+    title: 'Venture management',
+    text: 'Each student creates, edits, lists and deletes their own ventures, with a title, description, category and price.',
+    icon: 'M4 9h16v11H4zM4 9l2-5h12l2 5M9 20v-6h6v6',
+  },
+  {
+    title: 'Earnings preview',
+    text: 'The form shows the platform commission and the estimated net earnings before the venture is submitted.',
+    icon: 'M12 3v18M16.5 7.5C16 6 14.5 5.5 12 5.5c-2.5 0-4.5 1-4.5 3s2 2.8 4.5 3.5 4.5 1.5 4.5 3.5-2 3-4.5 3-4.5-1-5-2.5',
+  },
+  {
+    title: 'Review status',
+    text: 'New and edited ventures are saved as pending, so nothing is marked as approved before a review.',
+    icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',
+  },
+  {
+    title: 'Editable profile',
+    text: 'Users keep their name, faculty, description, phone and photo up to date from one page.',
+    icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  },
+  {
+    title: 'Administrator alerts',
+    text: 'An automated n8n workflow sends the administrator an email when the data of a user changes.',
+    icon: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  },
+];
+
+const planned = [
+  'Venture approval by the administrator',
+  'Public catalog with search',
+  'Chat between buyers and sellers',
+  'Online payments and invoices',
+  'AI search and assistant',
+];
 ---
 
-{/* PENDING (Karina): main functions of the system. Use the Card component. */}
-<Section id="features" title="Features" alt>
-  <p class="text-muted">Content pending.</p>
+<Section
+  id="features"
+  title="Features"
+  intro="What a student can do in UCE Trade today, and what the team is building next."
+  alt
+>
+  <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    {
+      features.map(({ title, text, icon }) => (
+        <Card title={title}>
+          <svg
+            slot="icon"
+            class="mb-4 size-11 rounded-md bg-accent p-2.5 text-brand"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d={icon} />
+          </svg>
+          <p>{text}</p>
+        </Card>
+      ))
+    }
+  </div>
+
+  <h3 class="mt-12 text-xl font-bold text-brand">Coming soon</h3>
+  <ul class="mt-4 flex flex-wrap gap-3">
+    {
+      planned.map((item) => (
+        <li class="rounded-md border border-dashed border-muted px-4 py-2 text-muted">{item}</li>
+      ))
+    }
+  </ul>
 </Section>

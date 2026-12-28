@@ -1,8 +1,65 @@
 ---
+import Card from '@/components/ui/Card.astro';
 import Section from '@/components/ui/Section.astro';
+
+const technologies = [
+  {
+    area: 'Web application',
+    tools: ['React 19', 'TypeScript', 'Vite', 'MUI', 'TanStack Query'],
+    purpose: 'Builds the responsive marketplace interface and manages server data.',
+  },
+  {
+    area: 'Desktop and Android',
+    tools: ['Tauri', 'Capacitor'],
+    purpose: 'Packages the web application for desktop and Android builds.',
+  },
+  {
+    area: 'Backend',
+    tools: ['Java 21', 'Spring Boot', 'Flyway'],
+    purpose: 'Provides the API and manages relational database migrations.',
+  },
+  {
+    area: 'Data',
+    tools: ['PostgreSQL 16'],
+    purpose: 'Stores the marketplace data in a relational database.',
+  },
+  {
+    area: 'Identity and automation',
+    tools: ['Keycloak', 'n8n'],
+    purpose: 'Handles sign-in and automates administrator email alerts.',
+  },
+  {
+    area: 'Infrastructure',
+    tools: ['Docker', 'Nginx', 'GitHub Actions'],
+    purpose: 'Supports local services, HTTP routing, and CI/CD workflows.',
+  },
+];
 ---
 
-{/* PENDING (Alejandro): technology stack of the project. */}
-<Section id="technologies" title="Technologies" alt>
-  <p class="text-muted">Content pending.</p>
+<Section
+  id="technologies"
+  title="Technologies"
+  intro="UCE Trade combines web, backend, identity, and infrastructure tools to support its marketplace."
+  alt
+>
+  <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {
+      technologies.map(({ area, tools, purpose }) => (
+        <Card title={area}>
+          <p>{purpose}</p>
+          <ul class="mt-4 flex flex-wrap gap-2" aria-label={`${area} technologies`}>
+            {tools.map((tool) => (
+              <li class="rounded-full bg-surface-alt px-3 py-1 text-sm font-semibold text-brand">
+                {tool}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ))
+    }
+  </div>
+  <p class="mt-6 max-w-prose text-sm text-muted">
+    MongoDB, Redis, and RabbitMQ are configured in Docker Compose but are not used by the backend
+    yet. Elasticsearch, Stripe, and Contentful are planned technologies, not current features.
+  </p>
 </Section>

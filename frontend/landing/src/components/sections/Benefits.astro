@@ -1,8 +1,42 @@
 ---
 import Section from '@/components/ui/Section.astro';
+
+const benefits = [
+  {
+    title: 'No surprises with the price',
+    text: 'Students know how much they would receive from each sale before they submit a venture.',
+  },
+  {
+    title: 'One place for every venture',
+    text: 'Services, prices and review status are on the same page, instead of spread across chats and posts.',
+  },
+  {
+    title: 'A space for the university',
+    text: 'The Student role requires a @uce.edu.ec email, so sellers belong to the UCE community.',
+  },
+  {
+    title: 'Login in a dedicated service',
+    text: 'At login, the password is typed on the Keycloak page, not in the UCE Trade web app.',
+  },
+];
 ---
 
-{/* PENDING (Karina): what users gain. */}
-<Section id="benefits" title="Benefits">
-  <p class="text-muted">Content pending.</p>
+<Section id="benefits" title="Benefits" intro="What student entrepreneurs gain when they manage their ventures in UCE Trade.">
+  <ul class="grid gap-x-12 gap-y-10 md:grid-cols-2">
+    {
+      benefits.map(({ title, text }) => (
+        <li class="border-t-4 border-accent pt-5">
+          <h3 class="text-xl font-bold text-brand">{title}</h3>
+          <p class="mt-2 max-w-prose text-muted">{text}</p>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="mt-12 rounded-lg bg-brand p-6 text-white md:p-8">
+    <h3 class="text-xl font-bold">Coming soon for buyers</h3>
+    <p class="mt-2 max-w-prose">
+      With the public catalog, the university community will be able to find in one place what its students offer.
+    </p>
+  </div>
 </Section>

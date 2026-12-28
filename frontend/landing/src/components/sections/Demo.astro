@@ -1,8 +1,71 @@
 ---
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import newVentureDesktop from '@/assets/demo/new-venture-desktop.png';
+import newVentureMobile from '@/assets/demo/new-venture-mobile.png';
+import profileDesktop from '@/assets/demo/profile-desktop.png';
+import profileMobile from '@/assets/demo/profile-mobile.png';
+import signUpDesktop from '@/assets/demo/sign-up-desktop.png';
+import signUpMobile from '@/assets/demo/sign-up-mobile.png';
+import venturesDesktop from '@/assets/demo/ventures-desktop.png';
+import venturesMobile from '@/assets/demo/ventures-mobile.png';
+import DemoGallery from '@/components/islands/DemoGallery';
 import Section from '@/components/ui/Section.astro';
+
+
+// <Image /> does not work inside a React component, so the images are optimized
+// here, during the build, and the island receives only their URLs and sizes.
+async function optimize(src: ImageMetadata, widths: number[]) {
+  const image = await getImage({ src, widths, width: widths[0], format: 'webp' });
+  return {
+    src: image.src,
+    srcSet: image.srcSet.attribute,
+    width: Number(image.attributes.width),
+    height: Number(image.attributes.height),
+  };
+}
+
+const desktopWidths = [850, 1700];
+const mobileWidths = [320, 640];
+
+const screens = [
+  {
+    title: 'Sign up',
+    description: 'A student creates an account with a @uce.edu.ec email, which gives the Student role.',
+    alt: 'Create your account form, with the Student option selected and fields for name, email, faculty and password.',
+    desktop: await optimize(signUpDesktop, desktopWidths),
+    mobile: await optimize(signUpMobile, mobileWidths),
+  },
+  {
+    title: 'New venture',
+    description:
+      'While the student types the price, the preview subtracts the platform commission. In this example, a $30.00 service leaves $27.00.',
+    alt: 'New venture form with an earnings preview: price $30.00, commission of 10% and estimated net earnings of $27.00.',
+    desktop: await optimize(newVentureDesktop, desktopWidths),
+    mobile: await optimize(newVentureMobile, mobileWidths),
+  },
+  {
+    title: 'My ventures',
+    description:
+      'Every venture shows its status, category, price and net earnings. The student can edit or delete it from here.',
+    alt: 'My ventures page listing services with Pending status, their price, net earnings, and Edit and Delete buttons.',
+    desktop: await optimize(venturesDesktop, desktopWidths),
+    mobile: await optimize(venturesMobile, mobileWidths),
+  },
+  {
+    title: 'My profile',
+    description: 'The profile separates what clients will see from the private information of the student.',
+    alt: 'My profile page with the public profile fields: display name, faculty and a short description.',
+    desktop: await optimize(profileDesktop, desktopWidths),
+    mobile: await optimize(profileMobile, mobileWidths),
+  },
+];
 ---
 
-{/* PENDING (Karina): screenshots or video, using the React island in src/components/islands. */}
-<Section id="demo" title="See it in action">
-  <p class="text-muted">Content pending.</p>
+<Section
+  id="demo"
+  title="See it in action"
+  intro="Choose a screen of the UCE Trade web app. The names and ventures shown are sample data."
+>
+  <DemoGallery client:visible screens={screens} />
 </Section>
