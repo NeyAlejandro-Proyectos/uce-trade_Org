@@ -8,8 +8,8 @@ import {
     type VentureStatus,
 } from '../model/venture';
 import { ValidationError } from './authApi';
-import { uploadVentureGalleryImage, type UploadedImageResult } from './mediaApi';
-import type { ImageCompressionOptions } from '../utils/imageCompressor';
+import { compressMediaImage } from './mediaApi';
+import type { CompressedImageResult, ImageCompressionOptions } from '../utils/imageCompressor';
 
 export class ForbiddenError extends Error {}
 export class NotFoundError extends Error {}
@@ -181,10 +181,10 @@ export async function deleteVenture(id: string): Promise<void> {
     }
 }
 
-// Compresses a venture gallery image client-side with Wasm (NFR-21, UT-183) before uploading to AWS S3.
-export function uploadVentureImage(
+// Compresses a venture gallery image client-side with Wasm (NFR-21, UT-183).
+export function compressVentureImage(
     file: File,
     options?: ImageCompressionOptions,
-): Promise<UploadedImageResult> {
-    return uploadVentureGalleryImage(file, options);
+): Promise<CompressedImageResult> {
+    return compressMediaImage(file, options);
 }

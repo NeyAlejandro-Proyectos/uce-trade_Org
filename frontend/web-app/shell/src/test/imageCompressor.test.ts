@@ -7,8 +7,9 @@ import {
     resetImageCompressorCache,
     type WasmImageCompressorModule,
 } from '../utils/imageCompressor';
-import { uploadAvatarImage } from '../api/profileApi';
-import { uploadVentureImage } from '../api/ventureApi';
+import { compressMediaImage } from '../api/mediaApi';
+import { compressAvatarImage } from '../api/profileApi';
+import { compressVentureImage } from '../api/ventureApi';
 
 function createImageFile(name: string, sizeBytes: number, type = 'image/png'): File {
     const data = new Uint8Array(sizeBytes);
@@ -121,49 +122,27 @@ describe('imageCompressor (NFR-21, UT-183)', () => {
         expect(retryResult.usedWasm).toBe(true);
     });
 
-    it('compresses avatar and venture gallery images before requesting presigned S3 upload URLs', async () => {
+    it('exposes pure client-side compression helpers without performing network uploads', async () => {
         const compressedOutput = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
         const compressSpy = vi.fn().mockReturnValue(compressedOutput);
         const loadModule = vi.fn().mockResolvedValue({
             default: vi.fn().mockResolvedValue(undefined),
             compress_image: compressSpy,
         } satisfies WasmImageCompressorModule);
-
-        const callOrder: string[] = [];
-        compressSpy.mockImplementation(() => {
-            callOrder.push('compress');
-            return compressedOutput;
-        });
-
-        const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-            const url = String(input);
-            if (url.endsWith('/api/v1/media/presign')) {
-                callOrder.push(`presign:${JSON.parse(String(init?.body)).purpose}`);
-                return new Response(
-                    JSON.stringify({
-                        uploadUrl: 'https://s3.example.com/upload',
-                        publicUrl: 'https://cdn.example.com/image.jpg',
-                        key: 'uploads/image.jpg',
-                    }),
-                    { status: 200, headers: { 'Content-Type': 'application/json' } },
-                );
-            }
-            callOrder.push('s3-put');
-            return new Response(null, { status: 200 });
-        });
+        const fetchMock = vi.fn();
         vi.stubGlobal('fetch', fetchMock);
 
-        await uploadAvatarImage(createImageFile('me.png', 1500), { loadModule });
-        await uploadVentureImage(createImageFile('venture-1.png', 2500), { loadModule });
+        const mediaResult = await compressMediaImage(createImageFile('raw.png', 1200), { loadModule });
+        const avatarResult = await compressAvatarImage(createImageFile('me.png', 1500), { loadModule });
+        const ventureResult = await compressVentureImage(createImageFile('venture-1.png', 2500), { loadModule });
 
-        expect(callOrder).toEqual([
-            'compress',
-            'presign:AVATAR',
-            's3-put',
-            'compress',
-            'presign:VENTURE_GALLERY',
-            's3-put',
-        ]);
+        expect(mediaResult.usedWasm).toBe(true);
+        expect(avatarResult.usedWasm).toBe(true);
+        expect(ventureResult.usedWasm).toBe(true);
+        expect(avatarResult.file.name).toBe('me.jpg');
+        expect(ventureResult.file.name).toBe('venture-1.jpg');
         expect(loadModule).toHaveBeenCalledTimes(1);
+        expect(compressSpy).toHaveBeenCalledTimes(3);
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 });
