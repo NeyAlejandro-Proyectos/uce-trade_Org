@@ -23,7 +23,7 @@ test('UT-160: student can create (PENDING), edit, and delete a venture', async (
     await page.getByLabel(/nombre|título|title|name/i).first().fill(initialTitle);
     await page.getByLabel(/descripción|description/i).first().fill('Venture created by Playwright E2E');
     await page.getByLabel(/precio|price/i).first().fill('15.00');
-    await page.getByRole('button', { name: /guardar|crear|save|submit/i }).last().click();
+    await page.getByRole('button', { name: /guardar|crear|create|save|submit/i }).last().click();
 
     await expect(page.getByText(initialTitle)).toBeVisible();
     await expect(page.getByText(/PENDING|PENDIENTE/i).first()).toBeVisible();
