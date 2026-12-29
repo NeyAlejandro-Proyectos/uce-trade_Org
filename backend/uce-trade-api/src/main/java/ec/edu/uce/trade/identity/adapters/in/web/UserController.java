@@ -2,7 +2,10 @@ package ec.edu.uce.trade.identity.adapters.in.web;
 
 import ec.edu.uce.trade.identity.application.GetMyProfileUseCase;
 import ec.edu.uce.trade.identity.application.GetPublicProfileUseCase;
+import ec.edu.uce.trade.identity.application.RemoveAvatarUseCase;
 import ec.edu.uce.trade.identity.application.UpdateMyProfileUseCase;
+import ec.edu.uce.trade.identity.application.UploadAvatarUseCase;
+import ec.edu.uce.trade.identity.domain.IdentityValidationException;
 import ec.edu.uce.trade.shared.config.OpenApiConfig;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -13,17 +16,24 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
@@ -38,15 +48,21 @@ public class UserController {
     private final GetMyProfileUseCase getMyProfileUseCase;
     private final UpdateMyProfileUseCase updateMyProfileUseCase;
     private final GetPublicProfileUseCase getPublicProfileUseCase;
+    private final UploadAvatarUseCase uploadAvatarUseCase;
+    private final RemoveAvatarUseCase removeAvatarUseCase;
 
     public UserController(
             GetMyProfileUseCase getMyProfileUseCase,
             UpdateMyProfileUseCase updateMyProfileUseCase,
-            GetPublicProfileUseCase getPublicProfileUseCase
+            GetPublicProfileUseCase getPublicProfileUseCase,
+            UploadAvatarUseCase uploadAvatarUseCase,
+            RemoveAvatarUseCase removeAvatarUseCase
     ) {
         this.getMyProfileUseCase = getMyProfileUseCase;
         this.updateMyProfileUseCase = updateMyProfileUseCase;
         this.getPublicProfileUseCase = getPublicProfileUseCase;
+        this.uploadAvatarUseCase = uploadAvatarUseCase;
+        this.removeAvatarUseCase = removeAvatarUseCase;
     }
 
     @GetMapping("/me")
@@ -97,6 +113,65 @@ public class UserController {
         return MyProfileResponse.from(
                 updateMyProfileUseCase.updateMyProfile(subjectOf(jwt), request.toCommand())
         );
+    }
+
+    @PostMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(
+            summary = "Upload my profile photo",
+            description = "Accepts a JPEG, PNG, or WebP image up to 2 MB, validates magic bytes, stores it in object storage, and updates avatarUrl."
+    )
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Avatar uploaded",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = MyProfileResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid image type or size > 2 MB (code: VALIDATION_ERROR)",
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid token (code: UNAUTHORIZED)",
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "User not synced yet (code: NOT_FOUND)",
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "503", description = "Object storage unavailable (code: STORAGE_UNAVAILABLE)",
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public MyProfileResponse uploadMyAvatar(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(value = "file", required = false) MultipartFile file
+    ) {
+        if (file == null || file.isEmpty()) {
+            throw new IdentityValidationException("Image file is required");
+        }
+        try {
+            return MyProfileResponse.from(
+                    uploadAvatarUseCase.uploadAvatar(subjectOf(jwt), file.getBytes())
+            );
+        } catch (IOException ex) {
+            throw new IdentityValidationException("Could not read uploaded image file");
+        }
+    }
+
+    @DeleteMapping("/me/avatar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            summary = "Remove my profile photo",
+            description = "Removes the authenticated user's profile photo from object storage and sets avatarUrl to null."
+    )
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Avatar removed"),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid token (code: UNAUTHORIZED)",
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "User not synced yet (code: NOT_FOUND)",
+                    content = @Content(mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public void removeMyAvatar(@AuthenticationPrincipal Jwt jwt) {
+        removeAvatarUseCase.removeAvatar(subjectOf(jwt));
     }
 
     /**
