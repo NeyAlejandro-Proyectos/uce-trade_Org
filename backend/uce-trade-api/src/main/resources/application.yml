@@ -66,3 +66,10 @@ ucetrade:
   media:
     s3-bucket: ${MEDIA_S3_BUCKET:}
     public-base-url: ${MEDIA_PUBLIC_BASE_URL:}
+
+# UT-179: Sentry error monitoring (no-op when SENTRY_DSN is empty; never sends PII).
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${SENTRY_ENVIRONMENT:${SPRING_PROFILES_ACTIVE:local}}
+  traces-sample-rate: ${SENTRY_TRACES_SAMPLE_RATE:0.1}
+  send-default-pii: false
