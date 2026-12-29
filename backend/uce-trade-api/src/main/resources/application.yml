@@ -10,6 +10,11 @@ spring:
     hibernate:
       ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
     open-in-view: false
+  # UT-122 (US-28): Avatar uploads capped at 2 MB (with extra headroom for multipart headers).
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
   # UT-115: Flyway owns the schema. Databases created by Hibernate before Flyway (QA, prod)
   # are baselined at version 0, so every migration runs on them; migrations are idempotent.
   flyway:
@@ -58,3 +63,6 @@ keycloak:
 ucetrade:
   commission:
     default-pct: ${UCETRADE_COMMISSION_DEFAULT_PCT:10.00}
+  media:
+    s3-bucket: ${MEDIA_S3_BUCKET:}
+    public-base-url: ${MEDIA_PUBLIC_BASE_URL:}

@@ -1,7 +1,9 @@
 package ec.edu.uce.trade.identity.adapters.in.web;
 
+import ec.edu.uce.trade.identity.domain.AvatarImage;
 import ec.edu.uce.trade.identity.domain.DuplicateEmailException;
 import ec.edu.uce.trade.identity.domain.IdentityValidationException;
+import ec.edu.uce.trade.identity.domain.StorageUnavailableException;
 import ec.edu.uce.trade.identity.domain.UserNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -21,6 +23,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -94,6 +98,48 @@ public class GlobalExceptionHandler {
                 "Conflict",
                 ex.getMessage(),
                 "CONFLICT",
+                request
+        );
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail handleMaxUploadSizeExceeded(
+            MaxUploadSizeExceededException ex,
+            HttpServletRequest request
+    ) {
+        return buildProblemDetail(
+                HttpStatus.BAD_REQUEST,
+                "Validation Error",
+                AvatarImage.TOO_LARGE_MESSAGE,
+                "VALIDATION_ERROR",
+                request
+        );
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ProblemDetail handleMissingPart(
+            MissingServletRequestPartException ex,
+            HttpServletRequest request
+    ) {
+        return buildProblemDetail(
+                HttpStatus.BAD_REQUEST,
+                "Validation Error",
+                "Image file is required",
+                "VALIDATION_ERROR",
+                request
+        );
+    }
+
+    @ExceptionHandler(StorageUnavailableException.class)
+    public ProblemDetail handleStorageUnavailable(
+            StorageUnavailableException ex,
+            HttpServletRequest request
+    ) {
+        return buildProblemDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Service Unavailable",
+                ex.getMessage(),
+                "STORAGE_UNAVAILABLE",
                 request
         );
     }

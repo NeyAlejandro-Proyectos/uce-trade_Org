@@ -135,6 +135,9 @@ server {
     listen 80;
     server_name ${COURSE_HOST};
 
+    # Allow ~2 MB avatar uploads plus multipart overhead (default is 1m) (US-28 / UT-122).
+    client_max_body_size 3m;
+
     # /api/, /graphql and /actuator/health -> backend, load balanced between api and api-2
     location ~ ^/(api/|graphql$|actuator/health$) {
         proxy_pass http://uce_api;
