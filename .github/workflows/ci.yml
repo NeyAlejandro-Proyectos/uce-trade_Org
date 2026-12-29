@@ -292,7 +292,7 @@ jobs:
       - name: Run OWASP ZAP baseline scan against the API
         run: |
           set -euo pipefail
-          chmod 777 zap-report
+          sudo chown 1000:1000 zap-report # the ZAP image runs as user 1000
           docker run --rm --network host \
             -v "$PWD/zap-report:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
