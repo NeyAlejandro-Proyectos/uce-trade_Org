@@ -1,16 +1,43 @@
 name: Deploy Production
 # UT-176: main branch -> production environment only (stack, web, Android APK and desktop installer).
+# UT-184: Android APK and Desktop installer build only when frontend/web-app/** or package-lock.json changes (or forced via workflow_dispatch).
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      build_native:
+        description: "Force Android APK and Desktop installer builds"
+        type: boolean
+        required: false
+        default: true
 
 concurrency:
   group: deploy-prod
   cancel-in-progress: false
 
 jobs:
+  changes:
+    name: Detect front-end changes
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check front-end paths
+        id: filter
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
+        with:
+          filters: |
+            frontend:
+              - "frontend/web-app/**"
+              - "package-lock.json"
+
   deploy:
     uses: ./.github/workflows/reusable-deploy.yml
     with:
@@ -20,6 +47,10 @@ jobs:
     secrets: inherit
 
   android:
+    needs: changes
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.build_native) ||
+      needs.changes.outputs.frontend == 'true'
     uses: ./.github/workflows/reusable-android.yml
     with:
       environment: production
@@ -27,6 +58,10 @@ jobs:
     secrets: inherit
 
   desktop:
+    needs: changes
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.build_native) ||
+      needs.changes.outputs.frontend == 'true'
     uses: ./.github/workflows/reusable-desktop.yml
     with:
       environment: production
