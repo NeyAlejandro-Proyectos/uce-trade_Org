@@ -113,12 +113,121 @@ function computeEffectiveMaxWidth(
     return maxWidth;
 }
 
+const EXIF_HEADER = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00] as const;
+
+function isJpegStart(bytes: Uint8Array): boolean {
+    return bytes.byteLength >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8;
+}
+
+function isImageDataStart(marker: number): boolean {
+    // EOI (0xD9) or SOS (0xDA): stop scanning before entropy-coded image data.
+    return marker === 0xd9 || marker === 0xda;
+}
+
+function isStandaloneMarker(marker: number): boolean {
+    // Standalone markers without a length field (TEM, RST0-RST7, SOI).
+    return marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8);
+}
+
+function hasExifHeader(bytes: Uint8Array, headerOffset: number): boolean {
+    return EXIF_HEADER.every((expected, index) => bytes[headerOffset + index] === expected);
+}
+
+function readNextJpegMarker(
+    bytes: Uint8Array,
+    startOffset: number,
+): { marker: number; nextOffset: number } | null {
+    if (bytes[startOffset] !== 0xff) {
+        return null;
+    }
+    let offset = startOffset;
+    while (offset < bytes.byteLength && bytes[offset] === 0xff) {
+        offset += 1;
+    }
+    if (offset >= bytes.byteLength) {
+        return null;
+    }
+    return { marker: bytes[offset], nextOffset: offset + 1 };
+}
+
+function readSegmentBounds(
+    view: DataView,
+    offset: number,
+    byteLength: number,
+): { length: number; end: number } | null {
+    if (offset + 2 > byteLength) {
+        return null;
+    }
+    const length = view.getUint16(offset, false);
+    const end = offset + length;
+    if (length < 2 || end > byteLength) {
+        return null;
+    }
+    return { length, end };
+}
+
+function readIfdOrientation(
+    view: DataView,
+    ifdStart: number,
+    segmentEnd: number,
+    littleEndian: boolean,
+): number {
+    if (ifdStart + 2 > segmentEnd) {
+        return 1;
+    }
+
+    const entryCount = view.getUint16(ifdStart, littleEndian);
+    for (let i = 0; i < entryCount; i += 1) {
+        const entryOffset = ifdStart + 2 + i * 12;
+        if (entryOffset + 12 > segmentEnd) {
+            break;
+        }
+        if (view.getUint16(entryOffset, littleEndian) === 0x0112) {
+            const orientation = view.getUint16(entryOffset + 8, littleEndian);
+            return orientation >= 1 && orientation <= 8 ? orientation : 1;
+        }
+    }
+    return 1;
+}
+
+function parseExifApp1Orientation(
+    view: DataView,
+    tiffStart: number,
+    segmentEnd: number,
+): number | null {
+    const byteOrder = view.getUint16(tiffStart, false);
+    if (byteOrder !== 0x4949 && byteOrder !== 0x4d4d) {
+        return null;
+    }
+    const littleEndian = byteOrder === 0x4949;
+    if (view.getUint16(tiffStart + 2, littleEndian) !== 0x002a) {
+        return null;
+    }
+
+    const ifdOffset = view.getUint32(tiffStart + 4, littleEndian);
+    return readIfdOrientation(view, tiffStart + ifdOffset, segmentEnd, littleEndian);
+}
+
+function readSegmentOrientation(
+    bytes: Uint8Array,
+    view: DataView,
+    marker: number,
+    lengthOffset: number,
+    segment: { length: number; end: number },
+): number | null {
+    // APP1 segment with "Exif\0\0" header.
+    if (marker !== 0xe1 || segment.length < 16 || !hasExifHeader(bytes, lengthOffset + 2)) {
+        return null;
+    }
+    return parseExifApp1Orientation(view, lengthOffset + 8, segment.end);
+}
+
 /**
  * Reads the EXIF Orientation tag (0x0112) from a JPEG byte array.
  * Returns 1 (normal) for non-JPEG inputs or when no valid orientation tag is present.
  */
 export function readExifOrientation(bytes: Uint8Array): number {
-    if (bytes.byteLength < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+    if (!isJpegStart(bytes)) {
         return 1;
     }
 
@@ -126,81 +235,26 @@ export function readExifOrientation(bytes: Uint8Array): number {
     let offset = 2;
 
     while (offset < bytes.byteLength) {
-        if (bytes[offset] !== 0xff) {
+        const next = readNextJpegMarker(bytes, offset);
+        if (!next || isImageDataStart(next.marker)) {
             break;
         }
-        while (offset < bytes.byteLength && bytes[offset] === 0xff) {
-            offset += 1;
-        }
-        if (offset >= bytes.byteLength) {
-            break;
-        }
-
-        const marker = bytes[offset];
-        offset += 1;
-
-        // EOI (0xD9) or SOS (0xDA): stop scanning before entropy-coded image data.
-        if (marker === 0xd9 || marker === 0xda) {
-            break;
-        }
-        // Standalone markers without a length field (TEM, RST0-RST7, SOI).
-        if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+        offset = next.nextOffset;
+        if (isStandaloneMarker(next.marker)) {
             continue;
         }
-        if (offset + 2 > bytes.byteLength) {
+
+        const segment = readSegmentBounds(view, offset, bytes.byteLength);
+        if (!segment) {
             break;
         }
 
-        const segmentLength = view.getUint16(offset, false);
-        const segmentEnd = offset + segmentLength;
-        if (segmentLength < 2 || segmentEnd > bytes.byteLength) {
-            break;
+        const orientation = readSegmentOrientation(bytes, view, next.marker, offset, segment);
+        if (orientation !== null) {
+            return orientation;
         }
 
-        // APP1 segment with "Exif\0\0" header.
-        if (
-            marker === 0xe1 &&
-            segmentLength >= 16 &&
-            bytes[offset + 2] === 0x45 && // E
-            bytes[offset + 3] === 0x78 && // x
-            bytes[offset + 4] === 0x69 && // i
-            bytes[offset + 5] === 0x66 && // f
-            bytes[offset + 6] === 0x00 &&
-            bytes[offset + 7] === 0x00
-        ) {
-            const tiffStart = offset + 8;
-            const byteOrder = view.getUint16(tiffStart, false);
-            if (byteOrder !== 0x4949 && byteOrder !== 0x4d4d) {
-                offset = segmentEnd;
-                continue;
-            }
-            const littleEndian = byteOrder === 0x4949;
-            if (view.getUint16(tiffStart + 2, littleEndian) !== 0x002a) {
-                offset = segmentEnd;
-                continue;
-            }
-
-            const ifdOffset = view.getUint32(tiffStart + 4, littleEndian);
-            const ifdStart = tiffStart + ifdOffset;
-            if (ifdStart + 2 > segmentEnd) {
-                return 1;
-            }
-
-            const entryCount = view.getUint16(ifdStart, littleEndian);
-            for (let i = 0; i < entryCount; i += 1) {
-                const entryOffset = ifdStart + 2 + i * 12;
-                if (entryOffset + 12 > segmentEnd) {
-                    break;
-                }
-                if (view.getUint16(entryOffset, littleEndian) === 0x0112) {
-                    const orientation = view.getUint16(entryOffset + 8, littleEndian);
-                    return orientation >= 1 && orientation <= 8 ? orientation : 1;
-                }
-            }
-            return 1;
-        }
-
-        offset = segmentEnd;
+        offset = segment.end;
     }
 
     return 1;
@@ -261,16 +315,14 @@ function canvasToJpegBytes(canvas: HTMLCanvasElement): Promise<Uint8Array | null
     }
     return new Promise((resolve) => {
         canvas.toBlob(
-            async (blob) => {
+            (blob) => {
                 if (!blob) {
                     resolve(null);
                     return;
                 }
-                try {
-                    resolve(new Uint8Array(await blob.arrayBuffer()));
-                } catch {
-                    resolve(null);
-                }
+                blob.arrayBuffer()
+                    .then((buffer) => resolve(new Uint8Array(buffer)))
+                    .catch(() => resolve(null));
             },
             'image/jpeg',
             0.95,

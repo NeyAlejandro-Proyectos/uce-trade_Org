@@ -163,13 +163,59 @@ describe('Avatar upload & removal (US-28 / UT-122)', () => {
         ).rejects.toThrow(AVATAR_TOO_LARGE_MESSAGE);
     });
 
-    it('calls DELETE /api/v1/users/me/avatar on removeAvatar', async () => {
-        const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    it('maps 400 default, 401, 503, and generic upload errors and rejects oversized compressed output', async () => {
+        const oversizedLoader = vi.fn().mockResolvedValue({
+            default: vi.fn().mockResolvedValue(undefined),
+            compress_image: vi.fn().mockReturnValue(new Uint8Array(MAX_AVATAR_BYTES + 1)),
+        } satisfies WasmImageCompressorModule);
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+
+        await expect(
+            uploadAvatar(createFile('photo.jpg', 1024, 'image/jpeg'), { loadModule: oversizedLoader }),
+        ).rejects.toThrow(AVATAR_TOO_LARGE_MESSAGE);
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        resetImageCompressorCache();
+        const okLoader = vi.fn().mockResolvedValue({
+            default: vi.fn().mockResolvedValue(undefined),
+            compress_image: vi.fn().mockReturnValue(new Uint8Array([0xff, 0xd8, 0xff])),
+        } satisfies WasmImageCompressorModule);
+
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 400 }));
+        await expect(
+            uploadAvatar(createFile('photo.jpg', 1024, 'image/jpeg'), { loadModule: okLoader }),
+        ).rejects.toThrow(AVATAR_INVALID_TYPE_MESSAGE);
+
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 401 }));
+        await expect(
+            uploadAvatar(createFile('photo.jpg', 1024, 'image/jpeg'), { loadModule: okLoader }),
+        ).rejects.toThrow('Your session expired. Please sign in again.');
+
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 503 }));
+        await expect(
+            uploadAvatar(createFile('photo.jpg', 1024, 'image/jpeg'), { loadModule: okLoader }),
+        ).rejects.toThrow('Photo storage is temporarily unavailable. Please try again later.');
+
+        fetchMock.mockResolvedValueOnce(new Response('not json', { status: 500 }));
+        await expect(
+            uploadAvatar(createFile('photo.jpg', 1024, 'image/jpeg'), { loadModule: okLoader }),
+        ).rejects.toThrow('Could not upload photo. Try again.');
+    });
+
+    it('calls DELETE /api/v1/users/me/avatar on removeAvatar and maps 401/500 errors', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(new Response(null, { status: 204 }))
+            .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 401 }))
+            .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 500 }));
         vi.stubGlobal('fetch', fetchMock);
 
         await removeAvatar();
+        await expect(removeAvatar()).rejects.toThrow('Your session expired. Please sign in again.');
+        await expect(removeAvatar()).rejects.toThrow('Could not remove photo. Try again.');
 
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledTimes(3);
         const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
         expect(url).toContain('/api/v1/users/me/avatar');
         expect(init.method).toBe('DELETE');
