@@ -168,6 +168,7 @@ server {
     location = /auth/callback {
         proxy_pass http://$frontend_s3/index.html;
         proxy_set_header Host $frontend_s3;
+        add_header Cache-Control "no-cache" always;
     }
 
     # /auth/ -> Keycloak (already served under /auth via KC_HTTP_RELATIVE_PATH)
@@ -214,8 +215,19 @@ server {
     resolver 127.0.0.11 valid=30s;
     set $frontend_s3 "${FRONTEND_S3_HOST}";
 
+    # Hashed files: their name changes on every build, so browsers can keep them (UT-187)
+    location /assets/ {
+        proxy_pass http://$frontend_s3;
+        proxy_set_header Host $frontend_s3;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # App routes are not files in S3: serve index.html with status 200 and always check for a new version (UT-187)
     location / {
         proxy_pass http://$frontend_s3;
         proxy_set_header Host $frontend_s3;
+        proxy_intercept_errors on;
+        error_page 404 = /index.html;
+        add_header Cache-Control "no-cache" always;
     }
 }
