@@ -5,6 +5,7 @@ import ec.edu.uce.trade.identity.domain.DuplicateEmailException;
 import ec.edu.uce.trade.identity.domain.IdentityValidationException;
 import ec.edu.uce.trade.identity.domain.StorageUnavailableException;
 import ec.edu.uce.trade.identity.domain.UserNotFoundException;
+import io.sentry.Sentry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
@@ -158,6 +159,7 @@ public class GlobalExceptionHandler {
         }
 
         log.error("Unhandled exception on {} {}", request.getMethod(), request.getRequestURI(), ex);
+        Sentry.captureException(ex);
         return buildProblemDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "Internal Server Error",
