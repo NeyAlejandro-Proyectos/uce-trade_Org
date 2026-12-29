@@ -84,6 +84,9 @@ jobs:
           build-args: |
             APP_ENV=${{ needs.context.outputs.env_short }}
             API_BASE_URL=${{ vars.API_BASE_URL }}
+            SITE_URL=${{ vars.BASE_URL }}
+            CONTENTFUL_SPACE_ID=${{ secrets.CONTENTFUL_SPACE_ID }}
+            CONTENTFUL_DELIVERY_TOKEN=${{ secrets.CONTENTFUL_DELIVERY_TOKEN }}
           cache-from: type=gha,scope=${{ matrix.image }}-${{ needs.context.outputs.env_short }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ needs.context.outputs.env_short }}
   # UT-151: when the environment variable S3_SYNC_VIA_SERVER is 'true', the build is copied to the EC2 host over SSH and
