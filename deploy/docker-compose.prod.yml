@@ -3,8 +3,10 @@ services:
   api:
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      SENTRY_ENVIRONMENT: PROD
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-https://auth.${DOMAIN}/auth/realms/uce-trade}
   api-2:
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      SENTRY_ENVIRONMENT: PROD
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-https://auth.${DOMAIN}/auth/realms/uce-trade}
