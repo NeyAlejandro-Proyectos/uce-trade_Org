@@ -3,10 +3,11 @@ import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { keycloak } from './keycloak';
 
-// Android login (UT-173): a redirect from Keycloak back to https://localhost is not served by the
+// Android login (UT-173, UT-186): a redirect from Keycloak back to https://localhost is not served by the
 // Capacitor WebView (net::ERR_CONNECTION_REFUSED), so on Android the Keycloak page opens in the system
-// browser and returns to the app through its own URL scheme (custom_url_scheme in strings.xml).
-export const NATIVE_REDIRECT_URI = 'ec.edu.uce.trade://auth/callback';
+// browser and returns to the app through its environment-specific URL scheme (VITE_NATIVE_AUTH_SCHEME).
+const NATIVE_AUTH_SCHEME = (import.meta.env.VITE_NATIVE_AUTH_SCHEME || 'ec.edu.uce.trade').trim();
+export const NATIVE_REDIRECT_URI = `${NATIVE_AUTH_SCHEME}://auth/callback`;
 
 export function isNativeApp(): boolean {
     return Capacitor.isNativePlatform();
