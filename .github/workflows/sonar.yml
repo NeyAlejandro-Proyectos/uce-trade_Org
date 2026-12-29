@@ -1,13 +1,13 @@
 name: SonarQube Cloud Analysis
 
+# The SonarQube Cloud Free plan only shows the main branch of the project and the pull requests that
+# target it. In SonarQube Cloud that branch is "test", so "main" is not analyzed (UT-188).
 on:
   push:
     branches:
-      - main
       - test
   pull_request:
     branches:
-      - main
       - test
 
 concurrency:
