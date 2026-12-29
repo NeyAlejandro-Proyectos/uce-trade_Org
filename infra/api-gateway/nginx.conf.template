@@ -227,7 +227,7 @@ server {
         proxy_pass http://$frontend_s3;
         proxy_set_header Host $frontend_s3;
         proxy_intercept_errors on;
-        error_page 404 =200 /index.html;
+        error_page 404 = /index.html;
         add_header Cache-Control "no-cache" always;
     }
 }
