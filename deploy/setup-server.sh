@@ -13,7 +13,7 @@ sudo mkdir -p /opt/uce-trade && sudo chown "$USER" /opt/uce-trade
 cd /opt/uce-trade
 # Copy these files from the repo's deploy/ folder before running the stack:
 for f in docker-compose.yml "docker-compose.$ENV_SHORT.yml"; do
-  [ -f "$f" ] || echo "MISSING: /opt/uce-trade/$f  (scp it from deploy/)"
+  [[ -f "$f" ]] || echo "MISSING: /opt/uce-trade/$f  (scp it from deploy/)"
 done
-[ -f .env ] || echo "MISSING: /opt/uce-trade/.env  (copy deploy/.env.$ENV_SHORT.example and fill it in)"
+[[ -f .env ]] || echo "MISSING: /opt/uce-trade/.env  (copy deploy/.env.$ENV_SHORT.example and fill it in)"
 echo "Log out and back in so the docker group applies, then run: docker ps"

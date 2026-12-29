@@ -15,7 +15,7 @@ ADMIN_TOKEN=$(curl -fsS -X POST "${KEYCLOAK_URL}/realms/master/protocol/openid-c
   -d "username=${KEYCLOAK_ADMIN}" \
   -d "password=${KEYCLOAK_ADMIN_PASSWORD}" | jq -r '.access_token')
 
-if [ -z "${ADMIN_TOKEN}" ] || [ "${ADMIN_TOKEN}" = "null" ]; then
+if [[ -z "${ADMIN_TOKEN}" || "${ADMIN_TOKEN}" == "null" ]]; then
   echo "Failed to obtain Keycloak admin access token" >&2
   exit 1
 fi
@@ -50,7 +50,7 @@ seed_user() {
     -H "Content-Type: application/json" \
     -d "${payload}")
 
-  if [ "${status}" != "201" ] && [ "${status}" != "409" ]; then
+  if [[ "${status}" != "201" && "${status}" != "409" ]]; then
     echo "Failed to create user ${email} (HTTP ${status})" >&2
     exit 1
   fi
