@@ -11,7 +11,14 @@ android {
     namespace = "ec.edu.uce.trade"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "ec.edu.uce.trade"
+        def appId = project.findProperty("appId") ?: "ec.edu.uce.trade"
+        def appName = project.findProperty("appName") ?: "UCE Trade"
+        def appUrlScheme = project.findProperty("appUrlScheme") ?: appId
+        applicationId appId
+        manifestPlaceholders = [
+            appName: appName,
+            appUrlScheme: appUrlScheme
+        ]
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"
