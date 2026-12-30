@@ -38,13 +38,13 @@ class CatalogWebTest {
 
     @Test
     void categoriesEndpointReturnsOk() throws Exception {
-        UUID id = UUID.fromString("11111111-1111-4111-8111-111111111101");
+        UUID id = UUID.fromString("4d88b23c-55e2-4f9b-8234-bcdef1234567");
         when(listCategoriesUseCase.execute())
-                .thenReturn(List.of(new Category(id, "Tecnología", "tecnologia", null)));
+                .thenReturn(List.of(new Category(id, "Software & Tech", "software-tech", null)));
 
         mockMvc.perform(get("/api/v1/categories"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].slug").value("tecnologia"));
+                .andExpect(jsonPath("$[0].slug").value("software-tech"));
     }
 
     @Test
@@ -59,11 +59,14 @@ class CatalogWebTest {
 
     @Test
     void catalogVenturesValidationErrorReturns400() throws Exception {
+        String message = "page must be greater than or equal to 0";
         when(listCatalogVenturesUseCase.execute(-1, null))
-                .thenThrow(new CatalogValidationException("page must be greater than or equal to 0"));
+                .thenThrow(new CatalogValidationException(message));
 
         mockMvc.perform(get("/api/v1/catalog/ventures").param("page", "-1"))
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value(message))
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
 }
