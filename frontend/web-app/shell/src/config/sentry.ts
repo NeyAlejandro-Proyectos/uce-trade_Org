@@ -20,7 +20,14 @@ export function initSentry(): boolean {
         dsn,
         environment: resolveSentryEnvironment(import.meta.env.VITE_APP_ENV),
         tracesSampleRate: 0.1,
-        sendDefaultPii: false,
+        // Sentry 11 collects user data by default, so every source is disabled.
+        dataCollection: {
+            userInfo: false,
+            cookies: false,
+            httpHeaders: false,
+            httpBodies: [],
+            urlQueryParams: false,
+        },
     });
     return true;
 }
