@@ -87,6 +87,24 @@ class CatalogPersistenceIntegrationTest {
                 .satisfies(category -> assertThat(category.name()).isEqualTo("Academic Tutoring"));
     }
 
+    @Test
+    void ordersTheFeaturedVenturesBySalesAndRating() {
+        insertVenture("Top rated", "APPROVED", "2026-11-30T10:00:00Z", false);
+        setSalesAndRating("Top rated", 10, "4.8");
+        setSalesAndRating("Older approved", 10, "4.0");
+        setSalesAndRating("Newer approved", 3, "5.0");
+        setSalesAndRating("Pending", 99, "5.0");
+
+        assertThat(adapter.findFeatured(8))
+                .extracting(CatalogVentureSummary::title)
+                .containsExactly("Top rated", "Older approved", "Newer approved");
+        assertThat(adapter.findFeatured(2)).hasSize(2);
+    }
+
+    private void setSalesAndRating(String title, int sales, String rating) {
+        jdbcTemplate.update("UPDATE ventures SET total_sales = ?, average_rating = ? WHERE title = ?",
+                sales, new BigDecimal(rating), title);
+    }
     private void insertVenture(String title, String status, String createdAt, boolean deleted) {
         OffsetDateTime created = OffsetDateTime.parse(createdAt);
         jdbcTemplate.update("""
