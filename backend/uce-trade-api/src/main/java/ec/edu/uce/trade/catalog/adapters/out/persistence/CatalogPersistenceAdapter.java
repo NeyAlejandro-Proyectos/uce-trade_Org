@@ -36,7 +36,21 @@ public class CatalogPersistenceAdapter implements CatalogQueryPort {
             ORDER BY v.created_at DESC, v.id DESC
             LIMIT ? OFFSET ?
             """;
-
+    // Best sellers first, then the best rated (unrated ones last), then the newest (US-06).
+    private static final String SELECT_FEATURED_VENTURES_SQL = """
+            SELECT v.id,
+                   v.title,
+                   c.name AS category_name,
+                   v.price,
+                   v.average_rating,
+                   v.status
+            FROM ventures v
+            JOIN categories c ON c.id = v.category_id
+            WHERE v.status = 'APPROVED'
+              AND v.record_status = 'ACTIVE'
+            ORDER BY COALESCE(v.total_sales, 0) DESC, v.average_rating DESC NULLS LAST, v.created_at DESC, v.id
+            LIMIT ?
+            """;
     private final CategoryJpaRepository categoryJpaRepository;
     private final JdbcTemplate jdbcTemplate;
 
@@ -76,7 +90,14 @@ public class CatalogPersistenceAdapter implements CatalogQueryPort {
 
         return new CatalogPage(items, totalElements, totalPages, page, size);
     }
-
+    @Override
+    public List<CatalogVentureSummary> findFeatured(int limit) {
+        return jdbcTemplate.query(
+                SELECT_FEATURED_VENTURES_SQL,
+                (rs, rowNum) -> mapSummary(rs),
+                limit
+        );
+    }
     private CatalogVentureSummary mapSummary(ResultSet rs) throws SQLException {
         UUID id = rs.getObject("id", UUID.class);
         String title = rs.getString("title");
