@@ -75,6 +75,44 @@ public record Venture(
                 updatedAt
         );
     }
+        public static final int MAX_REJECTION_REASON_LENGTH = 500;
+
+    /**
+     * Admin decision on a pending venture (FR-06, FR-07). Only {@code APPROVED} or
+     * {@code REJECTED} are valid, and only a {@code PENDING} venture can be reviewed.
+     * The reason is kept only when the venture is rejected.
+     */
+    public Venture review(VentureStatus decision, String reason) {
+        if (decision != VentureStatus.APPROVED && decision != VentureStatus.REJECTED) {
+            throw new VentureValidationException("Status must be APPROVED or REJECTED");
+        }
+        if (status != VentureStatus.PENDING) {
+            throw new VentureAlreadyReviewedException("Venture was already reviewed: " + status);
+        }
+        String cleanReason = null;
+        if (decision == VentureStatus.REJECTED) {
+            cleanReason = trimToNull(reason);
+            if (cleanReason != null && cleanReason.length() > MAX_REJECTION_REASON_LENGTH) {
+                throw new VentureValidationException(
+                        "Rejection reason must not exceed " + MAX_REJECTION_REASON_LENGTH + " characters"
+                );
+            }
+        }
+        return new Venture(
+                id,
+                studentId,
+                categoryId,
+                title,
+                description,
+                price,
+                appliedCommissionPct,
+                estimatedNetEarnings,
+                decision,
+                cleanReason,
+                createdAt,
+                updatedAt
+        );
+    }
 
     public boolean isOwnedBy(UUID userId) {
         return userId != null && userId.equals(studentId);

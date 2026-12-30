@@ -2,6 +2,7 @@ package ec.edu.uce.trade.ventures.adapters.in.web;
 
 import ec.edu.uce.trade.ventures.domain.StudentProfileNotFoundException;
 import ec.edu.uce.trade.ventures.domain.VentureAccessDeniedException;
+import ec.edu.uce.trade.ventures.domain.VentureAlreadyReviewedException;
 import ec.edu.uce.trade.ventures.domain.VentureNotFoundException;
 import ec.edu.uce.trade.ventures.domain.VentureValidationException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,10 +15,14 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 /**
  * RFC 7807 errors of the Ventures module, with the same shape as the Identity module
- * ({@code code} property: VALIDATION_ERROR, FORBIDDEN, NOT_FOUND).
+ * ({@code code} property: VALIDATION_ERROR, FORBIDDEN, NOT_FOUND, CONFLICT).
  */
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RestControllerAdvice(assignableTypes = {VentureController.class, CommissionController.class})
+@RestControllerAdvice(assignableTypes = {
+        VentureController.class,
+        CommissionController.class,
+        AdminVentureController.class
+})
 public class VentureExceptionHandler {
 
     @ExceptionHandler(VentureValidationException.class)
@@ -33,6 +38,11 @@ public class VentureExceptionHandler {
     @ExceptionHandler({VentureNotFoundException.class, StudentProfileNotFoundException.class})
     public ProblemDetail handleNotFound(RuntimeException ex, HttpServletRequest request) {
         return problem(HttpStatus.NOT_FOUND, "Not Found", ex.getMessage(), "NOT_FOUND", request);
+    }
+
+    @ExceptionHandler(VentureAlreadyReviewedException.class)
+    public ProblemDetail handleConflict(VentureAlreadyReviewedException ex, HttpServletRequest request) {
+        return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage(), "CONFLICT", request);
     }
 
     private static ProblemDetail problem(
