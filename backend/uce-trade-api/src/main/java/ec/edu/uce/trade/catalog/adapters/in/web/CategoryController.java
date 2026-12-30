@@ -22,10 +22,10 @@ public class CategoryController {
 
     @GetMapping
     @Operation(summary = "List categories", description = "Returns all venture categories ordered by name")
-    public ResponseEntity<List<CategoryResponse>> listCategories() {
-        List<CategoryResponse> response = listCategoriesUseCase.execute().stream()
+    public ResponseEntity<CategoryListResponse> listCategories() {
+        List<CategoryResponse> items = listCategoriesUseCase.execute().stream()
                 .map(CategoryResponse::fromDomain)
                 .toList();
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(new CategoryListResponse(items));
     }
 }

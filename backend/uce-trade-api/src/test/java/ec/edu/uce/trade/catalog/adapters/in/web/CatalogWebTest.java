@@ -44,7 +44,7 @@ class CatalogWebTest {
 
         mockMvc.perform(get("/api/v1/categories"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].slug").value("software-tech"));
+                .andExpect(jsonPath("$.items[0].slug").value("software-tech"));
     }
 
     @Test

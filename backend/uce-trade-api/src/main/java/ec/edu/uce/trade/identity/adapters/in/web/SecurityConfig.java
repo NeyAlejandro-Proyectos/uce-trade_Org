@@ -101,8 +101,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/ventures/*").hasRole(STUDENT)
                         .requestMatchers(HttpMethod.POST, "/api/v1/ventures/*/images").hasRole(STUDENT)
                         .requestMatchers(HttpMethod.GET, "/api/v1/ventures/*").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/categories").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/catalog/ventures").permitAll()
 
                         // 3.3 Catalog, search and filters (public)
                         .requestMatchers(HttpMethod.GET,
