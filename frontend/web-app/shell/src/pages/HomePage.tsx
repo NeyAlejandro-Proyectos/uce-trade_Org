@@ -1,7 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import CloseIcon from '@mui/icons-material/Close';
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import {
     Alert,
     Box,
@@ -11,20 +10,20 @@ import {
     Dialog,
     DialogContent,
     IconButton,
-    InputAdornment,
     Paper,
     Skeleton,
     Stack,
-    TextField,
     Typography,
 } from '@mui/material';
 import { useNavigate } from 'react-router';
 import CategoryCard from '../components/molecules/CategoryCard';
+import SearchBar from '../components/molecules/SearchBar';
 import VentureCard from '../components/molecules/VentureCard';
 import UserMenu from '../components/organisms/UserMenu';
 import { useCatalogHome } from '../hooks/useCatalogHome';
 import { useLogout } from '../hooks/useLogout';
 import { useSessionStore } from '../hooks/useSessionStore';
+import type { CategoryItem, SearchSuggestionItem } from '../model/catalog';
 
 const MAX_FEATURED_VENTURES = 8;
 
@@ -40,8 +39,17 @@ export default function HomePage() {
     const categories = data?.categories ?? [];
     const featured = (data?.featured ?? []).slice(0, MAX_FEATURED_VENTURES);
 
-    const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
+    const handleSearch = (query: string) => {
+        const trimmed = query.trim();
+        navigate(trimmed ? `/explore?q=${encodeURIComponent(trimmed)}` : '/explore');
+    };
+
+    const handleSelectSuggestion = (suggestion: SearchSuggestionItem) => {
+        navigate(`/explore?q=${encodeURIComponent(suggestion.title)}`);
+    };
+
+    const handleCategoryClick = (category: CategoryItem) => {
+        navigate(`/explore?categoryId=${encodeURIComponent(category.id)}`);
     };
 
     const handleNavigateFromMenu = (path: string) => {
@@ -126,63 +134,15 @@ export default function HomePage() {
                             Tutoring, food, design and more — made by classmates like you.
                         </Typography>
 
-                        {/* Visual search bar (predictive search logic will be added in UT-29) */}
-                        <Box
-                            component="form"
-                            role="search"
-                            onSubmit={handleSearchSubmit}
-                            sx={{ width: '100%', maxWidth: 600, pt: 1.5 }}
-                        >
-                            <Paper
-                                elevation={0}
-                                sx={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    borderRadius: 999,
-                                    border: '1px solid',
-                                    borderColor: '#e6d8b5',
-                                    bgcolor: 'common.white',
-                                    px: 1,
-                                    py: 0.5,
-                                    boxShadow: '0 6px 20px rgba(13, 33, 73, 0.06)',
-                                }}
-                            >
-                                <TextField
-                                    fullWidth
-                                    variant="standard"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Search tutoring, design, food, software..."
-                                    slotProps={{
-                                        input: {
-                                            disableUnderline: true,
-                                            startAdornment: (
-                                                <InputAdornment position="start" sx={{ pl: 1.5 }}>
-                                                    <SearchRoundedIcon sx={{ color: 'primary.main' }} />
-                                                </InputAdornment>
-                                            ),
-                                            inputProps: {
-                                                'aria-label': 'Search student ventures',
-                                            },
-                                        },
-                                    }}
-                                    sx={{ px: 1, py: 0.5 }}
-                                />
-                                <MuiButton
-                                    type="submit"
-                                    variant="contained"
-                                    color="primary"
-                                    sx={{
-                                        borderRadius: 999,
-                                        px: 3,
-                                        py: 1,
-                                        whiteSpace: 'nowrap',
-                                        flexShrink: 0,
-                                    }}
-                                >
-                                    Search
-                                </MuiButton>
-                            </Paper>
+                        {/* Predictive search bar (UT-29) */}
+                        <Box sx={{ width: '100%', display: 'flex', justifyContent: 'center', pt: 1.5 }}>
+                            <SearchBar
+                                value={searchQuery}
+                                onChange={setSearchQuery}
+                                onSearch={handleSearch}
+                                onSelectSuggestion={handleSelectSuggestion}
+                                maxWidth={600}
+                            />
                         </Box>
                     </Stack>
                 </Container>
@@ -304,7 +264,11 @@ export default function HomePage() {
                                     }}
                                 >
                                     {categories.map((category) => (
-                                        <CategoryCard key={category.id} category={category} />
+                                        <CategoryCard
+                                            key={category.id}
+                                            category={category}
+                                            onClick={handleCategoryClick}
+                                        />
                                     ))}
                                 </Box>
                             )}

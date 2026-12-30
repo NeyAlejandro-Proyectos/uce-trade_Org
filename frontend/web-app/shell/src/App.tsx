@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Box, CircularProgress } from '@mui/material';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import AuthCallbackPage from './pages/AuthCallbackPage';
+import CatalogPage from './pages/CatalogPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
@@ -94,6 +95,7 @@ export default function App() {
                             </RoleGuard>
                         }
                     />
+                    <Route path="/explore" element={<CatalogPage />} />
                     <Route
                         path="/home"
                         element={
