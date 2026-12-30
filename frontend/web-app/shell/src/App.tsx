@@ -14,6 +14,7 @@ import { getRoleHomePath } from './utils/roleRedirect';
 import { AppNavBar } from './components/organisms/AppNavBar';
 import AdminPendingVenturesPage from './pages/AdminPendingVenturesPage';
 import AdminCommissionSettingsPage from './pages/AdminCommissionSettingsPage';
+import ExplorerPage from './pages/ExplorerPage';
 
 type RoleGuardProps = {
     allowedRoles: UserRole[];
@@ -78,6 +79,8 @@ export default function App() {
                             )
                         }
                     />
+                    {/* Public catalog: no sign-in required (US-07) */}
+                    <Route path="/explorer" element={<ExplorerPage />} />
                     <Route
                         path="/student/dashboard"
                         element={
