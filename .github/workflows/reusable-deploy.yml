@@ -139,6 +139,7 @@ jobs:
         env:
           VITE_API_URL: ${{ vars.BASE_URL }}
           VITE_APP_ENV: ${{ needs.context.outputs.env_short }}
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
           VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL }}
           VITE_KEYCLOAK_REALM: uce-trade
           VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
