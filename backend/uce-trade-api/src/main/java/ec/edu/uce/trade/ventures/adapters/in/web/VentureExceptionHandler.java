@@ -21,7 +21,8 @@ import org.springframework.core.annotation.Order;
 @RestControllerAdvice(assignableTypes = {
         VentureController.class,
         CommissionController.class,
-        AdminVentureController.class
+        AdminVentureController.class,
+        AdminCommissionController.class
 })
 public class VentureExceptionHandler {
 
