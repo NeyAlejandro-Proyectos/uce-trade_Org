@@ -1,0 +1,70 @@
+name: Deploy QA
+# UT-176: test branch -> QA environment only.
+# UT-184: Android APK and Desktop installer build only when frontend/web-app/** or package-lock.json changes (or forced via workflow_dispatch).
+
+on:
+  push:
+    branches: [test]
+  workflow_dispatch:
+    inputs:
+      build_native:
+        description: "Force Android APK and Desktop installer builds"
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: deploy-qa
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    name: Detect front-end changes
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check front-end paths
+        id: filter
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
+        with:
+          base: ${{ github.ref }}
+          filters: |
+            frontend:
+              - "frontend/web-app/**"
+              - "package-lock.json"
+
+  deploy:
+    uses: ./.github/workflows/reusable-deploy.yml
+    with:
+      environment: qa
+      env_short: qa
+      s3_bucket: uce-trade-frontend-qa-9593
+    secrets: inherit
+
+  android:
+    needs: changes
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.build_native) ||
+      needs.changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/reusable-android.yml
+    with:
+      environment: qa
+      env_short: qa
+    secrets: inherit
+
+  desktop:
+    needs: changes
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.build_native) ||
+      needs.changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/reusable-desktop.yml
+    with:
+      environment: qa
+      env_short: qa
+    secrets: inherit

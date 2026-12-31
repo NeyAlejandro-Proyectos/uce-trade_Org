@@ -1,0 +1,94 @@
+name: Reusable - Android APK
+# UT-176: called by deploy-qa.yml (test -> QA) and deploy-prod.yml (main -> production).
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment name (qa or production)
+        required: true
+        type: string
+      env_short:
+        description: Short environment name (qa or prod)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Android APK (${{ inputs.env_short }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Setup Rust toolchain (wasm32-unknown-unknown)
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust Wasm build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: frontend/web-app/wasm-image-compressor
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        with:
+          tool: wasm-pack
+
+      - name: Build WebAssembly image compressor (NFR-21)
+        working-directory: frontend/web-app/wasm-image-compressor
+        run: wasm-pack build --target web --release --out-dir pkg
+
+      - name: Copy Wasm module into shell public assets
+        run: |
+          mkdir -p frontend/web-app/shell/public/wasm
+          cp frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor.js \
+             frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor_bg.wasm \
+             frontend/web-app/shell/public/wasm/
+
+      - name: Install dependencies
+        run: npm ci
+      - name: Build web and sync Android
+        working-directory: frontend/web-app/shell
+        env:
+          VITE_APP_ENV: ${{ inputs.env_short }}
+          VITE_NATIVE_AUTH_SCHEME: ${{ inputs.env_short == 'qa' && 'ec.edu.uce.trade.qa' || 'ec.edu.uce.trade' }}
+          VITE_API_URL: ${{ vars.BASE_URL }}
+          VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL }}
+          VITE_KEYCLOAK_REALM: uce-trade
+          VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
+        run: |
+          npm run build
+          npx cap sync android
+      - name: Verify Wasm module is included in build output
+        run: |
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor.js
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor_bg.wasm
+      - name: Build APK
+        working-directory: frontend/web-app/shell/android
+        env:
+          ANDROID_APP_ID: ${{ inputs.env_short == 'qa' && 'ec.edu.uce.trade.qa' || 'ec.edu.uce.trade' }}
+          ANDROID_APP_NAME: ${{ inputs.env_short == 'qa' && 'UCE Trade QA' || 'UCE Trade' }}
+          ANDROID_APP_SCHEME: ${{ inputs.env_short == 'qa' && 'ec.edu.uce.trade.qa' || 'ec.edu.uce.trade' }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug \
+            -PappId="${ANDROID_APP_ID}" \
+            -PappName="${ANDROID_APP_NAME}" \
+            -PappUrlScheme="${ANDROID_APP_SCHEME}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uce-trade-android-${{ inputs.env_short }}
+          path: frontend/web-app/shell/android/app/build/outputs/apk/debug/*.apk

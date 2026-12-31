@@ -19,6 +19,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import jakarta.servlet.DispatcherType;
 
 /**
  * Keycloak resource server (UT-91 / UT-109, API Specification section 2).
@@ -44,8 +45,7 @@ public class SecurityConfig {
             "tauri://localhost",
             "https://localhost",
             "http://localhost",
-            "http://uce-trade-frontend-qa-7717.s3-website-us-east-1.amazonaws.com",
-            "http://uce-trade-frontend-prod-7717.s3-website-us-east-1.amazonaws.com"
+            "http://uce-trade-frontend-prod-4598.s3-website-us-east-1.amazonaws.com"
     );
 
     @Value("${app.cors.allowed-origins:}")
@@ -78,6 +78,8 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler)
                 )
                 .authorizeHttpRequests(auth -> auth
+                        // Error dispatches keep the original status (e.g. 500) instead of becoming 401 (UT-135)
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
@@ -88,6 +90,8 @@ public class SecurityConfig {
                         // 3.1 Identity & Profiles
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/me").hasAnyRole(STUDENT, CLIENT, ADMIN)
                         .requestMatchers(HttpMethod.PUT, "/api/v1/users/me").hasAnyRole(STUDENT, CLIENT)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/users/me/avatar").hasAnyRole(STUDENT, CLIENT)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/users/me/avatar").hasAnyRole(STUDENT, CLIENT)
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/*").permitAll()
 
                         // 3.2 Ventures (student management first, so "/me" is not taken as a public venture id)

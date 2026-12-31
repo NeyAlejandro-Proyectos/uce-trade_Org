@@ -1,0 +1,29 @@
+---
+import Section from '@/components/ui/Section.astro';
+
+const members = [
+  { name: 'Cristofer Calero', tasks: 'Lighthouse audits, link review, video editing and final report.' },
+  { name: 'Alejandro Flores', tasks: 'Technologies, Team and closing sections, and accessibility review.' },
+  { name: 'Juan Mancero', tasks: 'Hero, About, Problem and Value Proposition sections, and responsive tests.' },
+  { name: 'Karina Morales', tasks: 'Features, Benefits and interactive Demo sections, and image optimization.' },
+  { name: 'Daniel Quiros', tasks: 'Coordination, architecture, layout, SEO, repository and deployment.' },
+];
+---
+
+<Section
+  id="team"
+  title="Development team"
+  intro="UCE Trade is the final project developed by Group 7 in the Web Programming course at the Universidad Central del Ecuador. These are the responsibilities of each member in this landing page."
+  alt
+>
+  <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {
+      members.map(({ name, tasks }) => (
+        <li class="rounded-lg border border-line bg-surface p-5">
+          <h3 class="text-lg font-bold text-brand">{name}</h3>
+          <p class="mt-2 text-muted">{tasks}</p>
+        </li>
+      ))
+    }
+  </ul>
+</Section>

@@ -42,6 +42,7 @@ Follows **MVVM** (`NFR-29`) and **Atomic Design** inside `src/components/`:
 | UT-116 | Zustand session store | Done |
 | UT-97 | User profile screen (view and edit public and private data) | Done |
 | UT-25 | Connect the profile screen to `GET/PUT /api/v1/users/me` with the Keycloak token (depends on UT-24, PR #40) | In review |
+| UT-99 | Student venture management screens (list with status badge, create/edit with live `FR-37` commission preview, delete dialog, resilient TanStack Query caching) | In review |
 
 ## Getting started
 
@@ -64,8 +65,8 @@ Copy `.env.example` to `.env.development` (it is not committed) and set where Ke
 
 | Variable | Local (Docker) | QA |
 |---|---|---|
-| `VITE_API_URL` | empty (Vite proxy to `localhost:8081`) | `https://44.216.126.72.nip.io` |
-| `VITE_KEYCLOAK_URL` | `http://localhost:8080` | `https://44.216.126.72.nip.io/auth` |
+| `VITE_API_URL` | empty (Vite proxy to `localhost:8081`) | `https://api.ucetrade.me` |
+| `VITE_KEYCLOAK_URL` | `http://localhost:8080` | `https://auth.ucetrade.me/auth` |
 | `VITE_KEYCLOAK_REALM` | `uce-trade` | `uce-trade` |
 | `VITE_KEYCLOAK_CLIENT_ID` | `uce-trade-web` | `uce-trade-web` |
 

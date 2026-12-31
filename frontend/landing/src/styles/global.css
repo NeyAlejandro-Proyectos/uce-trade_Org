@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/nunito';
+
+/* Design tokens. Use them as Tailwind classes: bg-brand, text-muted, border-line... */
+@theme {
+  --color-brand: #0d2149;
+  --color-brand-strong: #081631;
+  /* Gold: backgrounds and details only. As text on white it fails contrast. */
+  --color-accent: #efb034;
+  --font-sans: 'Nunito Variable', Arial, sans-serif;
+  --color-ink: #17212b;
+  --color-muted: #52606d;
+  --color-line: #d5dde5;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f3f6f9;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* Keeps section headings clear of the sticky header. */
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply bg-surface text-ink antialiased;
+  }
+
+  :focus-visible {
+    /* Two tones, so the focus ring shows on light and dark backgrounds. */
+    outline: 3px solid var(--color-accent);
+    box-shadow: 0 0 0 6px var(--color-brand);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}

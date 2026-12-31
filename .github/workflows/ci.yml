@@ -5,10 +5,6 @@ on:
     branches:
       - main
       - test
-      - "feature/**"
-      - "fix/**"
-      - "docs/**"
-      - "refactor/**"
   pull_request:
     branches:
       - main
@@ -37,7 +33,9 @@ jobs:
             done
           done
           test -d frontend/web-app/wasm-image-compressor
-          test -d backend/api-gateway
+          test -f frontend/web-app/wasm-image-compressor/Cargo.toml
+          test -f frontend/web-app/wasm-image-compressor/src/lib.rs
+          test -d infra/api-gateway
           test -f backend/uce-trade-api/pom.xml
           test -d backend/uce-trade-api/src/main/resources/graphql
           for mod in identity ventures catalog search interactions payments billing notifications analytics audit automation ai; do
@@ -52,14 +50,52 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: "npm"
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Run turbo run lint test build
-        run: npx turbo run lint test build
+      - name: Run front-end lint (ESLint via Turborepo)
+        run: npx turbo run lint
+
+      - name: Run front-end unit tests (Vitest via Turborepo)
+        run: npx turbo run test
+
+      - name: Setup Rust toolchain (wasm32-unknown-unknown)
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust Wasm build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: frontend/web-app/wasm-image-compressor
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        with:
+          tool: wasm-pack
+
+      - name: Build WebAssembly image compressor (NFR-21)
+        working-directory: frontend/web-app/wasm-image-compressor
+        run: wasm-pack build --target web --release --out-dir pkg
+
+      - name: Copy Wasm module into shell public assets
+        run: |
+          mkdir -p frontend/web-app/shell/public/wasm
+          cp frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor.js \
+             frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor_bg.wasm \
+             frontend/web-app/shell/public/wasm/
+
+      - name: Build front-end workspaces (Turborepo)
+        run: npx turbo run build
+
+      - name: Verify Wasm module is included in build output
+        run: |
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor.js
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor_bg.wasm
 
       - name: Setup Java 21 & build Spring Boot Modular Monolith (Maven)
         uses: actions/setup-java@v4
@@ -91,24 +127,186 @@ jobs:
           test -f backend/uce-trade-api/README.md
           test -f backend/uce-trade-api/src/main/resources/graphql/schema.graphqls
 
-      - name: Run End-to-End (E2E) UI Suite (Playwright)
+      - name: Verify E2E artifact prerequisites
         run: |
-          echo "Executing Playwright E2E user journey verification across frontend/web-app (shell + micro-frontends) and frontend/landing..."
           test -f frontend/web-app/shell/README.md
           test -f frontend/landing/src/pages/index.astro
+
+  e2e-qa:
+    name: 2b. Playwright E2E Tests (QA)
+    runs-on: ubuntu-latest
+    needs: build-and-unit-tests
+    env:
+      E2E_BASE_URL: http://localhost
+      E2E_KEYCLOAK_URL: http://localhost/auth
+      E2E_STUDENT_EMAIL: e2e.student@uce.edu.ec
+      E2E_STUDENT_PASSWORD: CiStudentPass2026!
+      E2E_CLIENT_EMAIL: e2e.client@example.com
+      E2E_CLIENT_PASSWORD: CiClientPass2026!
+      E2E_ADMIN_EMAIL: e2e.admin@uce.edu.ec
+      E2E_ADMIN_PASSWORD: CiAdminPass2026!
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web-app shell for localhost CI gateway
+        env:
+          VITE_API_URL: ""
+          VITE_KEYCLOAK_URL: http://localhost/auth
+          VITE_KEYCLOAK_REALM: uce-trade
+          VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
+          VITE_APP_ENV: qa
+        run: npm run build --workspace=@uce-trade/shell
+
+      - name: Start ephemeral CI stack (Docker Compose)
+        run: docker compose -f deploy/docker-compose.ci.yml up -d --build
+
+      - name: Wait for API health and Keycloak realm
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 120); do
+            api_ok=false
+            kc_ok=false
+            if curl -fsS http://localhost/actuator/health | grep -q '"status":"UP"'; then
+              api_ok=true
+            fi
+            if curl -fsS http://localhost/auth/realms/uce-trade/.well-known/openid-configuration >/dev/null 2>&1; then
+              kc_ok=true
+            fi
+            if [ "$api_ok" = true ] && [ "$kc_ok" = true ]; then
+              echo "CI stack is ready after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "CI stack did not become ready in time" >&2
+          docker compose -f deploy/docker-compose.ci.yml logs --tail=100
+          exit 1
+
+      - name: Seed ephemeral E2E users in Keycloak
+        run: tr -d '\r' < deploy/ci/seed-e2e-users.sh | bash
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run End-to-End (E2E) UI Suite (Playwright)
+        run: npm run test:e2e
+
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-report
+          path: frontend/web-app/playwright-report/
+          if-no-files-found: warn
+
+      - name: Stop ephemeral CI stack
+        if: always()
+        run: docker compose -f deploy/docker-compose.ci.yml down -v
 
   load-and-security-tests:
     name: 3. Load Testing (k6) & Security Scan (OWASP ZAP)
     runs-on: ubuntu-latest
     needs: functional-and-e2e-tests
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: ucetrade
+          POSTGRES_USER: ucetrade
+          POSTGRES_PASSWORD: ucetrade_dev_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ucetrade -d ucetrade"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Package backend/uce-trade-api
+        working-directory: backend/uce-trade-api
+        run: mvn -B package -DskipTests
+
+      - name: Setup k6
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+
+      - name: Start backend/uce-trade-api for the load test and the security scan
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ucetrade
+          SPRING_DATASOURCE_USERNAME: ucetrade
+          SPRING_DATASOURCE_PASSWORD: ucetrade_dev_password
+        run: |
+          set -euo pipefail
+          mkdir -p k6-report zap-report
+          nohup java -jar backend/uce-trade-api/target/uce-trade-api-*.jar > k6-report/api.log 2>&1 &
+          API_PID=$!
+
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8081/actuator/health | grep -q '"status":"UP"'; then
+              break
+            fi
+            if ! kill -0 $API_PID 2>/dev/null; then
+              cat k6-report/api.log
+              exit 1
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://localhost:8081/actuator/health | grep -q '"status":"UP"'
+
       - name: Execute Performance & Load Test Thresholds (k6)
         run: |
-          echo "Validating k6 load test thresholds: p(95) < 200ms for predictive search (NFR-03) and >=99% availability under concurrent load..."
+          set -euo pipefail
+          k6 run --summary-export=k6-report/summary.json tests/k6/api-load-test.js | tee k6-report/output.txt
 
-      - name: Run OWASP Top 10 Security & Vulnerability Baseline Check (OWASP ZAP)
+      - name: Upload k6 load test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-load-test-report
+          path: |
+            k6-report/summary.json
+            k6-report/output.txt
+          if-no-files-found: warn
+
+      # UT-180: passive (baseline) scan of every endpoint published in the OpenAPI contract.
+      # -S skips the active attacks; -I keeps warnings informative, the next step applies the threshold.
+      - name: Run OWASP ZAP baseline scan against the API
         run: |
-          echo "Running OWASP dependency & ZAP baseline security verification (A01-A10 compliance)..."
+          set -euo pipefail
+          sudo chown 1000:1000 zap-report # the ZAP image runs as user 1000
+          docker run --rm --network host \
+            -v "$PWD/zap-report:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-api-scan.py -t http://localhost:8081/v3/api-docs -f openapi -S -I \
+            -r zap-report.html -w zap-report.md -J zap-report.json
+
+      - name: Upload OWASP ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-zap-report
+          path: zap-report/
+          if-no-files-found: warn
+
+      - name: Check OWASP ZAP threshold (no high-risk alerts)
+        run: bash tests/security/check-zap-report.sh zap-report/zap-report.json

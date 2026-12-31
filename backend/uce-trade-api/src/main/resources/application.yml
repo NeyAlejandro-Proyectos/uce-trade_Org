@@ -8,8 +8,13 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:validate}
     open-in-view: false
+  # UT-122 (US-28): Avatar uploads capped at 2 MB (with extra headroom for multipart headers).
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
   # UT-115: Flyway owns the schema. Databases created by Hibernate before Flyway (QA, prod)
   # are baselined at version 0, so every migration runs on them; migrations are idempotent.
   flyway:
@@ -55,3 +60,16 @@ keycloak:
   oidc:
     client-id: ${KEYCLOAK_OIDC_CLIENT_ID:uce-trade-web}
     client-secret: ${KEYCLOAK_OIDC_CLIENT_SECRET:}
+ucetrade:
+  commission:
+    default-pct: ${UCETRADE_COMMISSION_DEFAULT_PCT:10.00}
+  media:
+    s3-bucket: ${MEDIA_S3_BUCKET:}
+    public-base-url: ${MEDIA_PUBLIC_BASE_URL:}
+
+# UT-179: Sentry error monitoring (no-op when SENTRY_DSN is empty; never sends PII).
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${SENTRY_ENVIRONMENT:${SPRING_PROFILES_ACTIVE:local}}
+  traces-sample-rate: ${SENTRY_TRACES_SAMPLE_RATE:0.1}
+  send-default-pii: false

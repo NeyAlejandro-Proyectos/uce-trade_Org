@@ -1,0 +1,253 @@
+name: Reusable - deploy stack
+# UT-176: shared deploy steps. Called by deploy-qa.yml (test -> QA) and deploy-prod.yml (main -> production).
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment name (qa or production)
+        required: true
+        type: string
+      env_short:
+        description: Short environment name used in image tags and compose overrides (qa or prod)
+        required: true
+        type: string
+      s3_bucket:
+        description: S3 bucket that hosts the web app for this environment
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  context:
+    name: Resolve image tag
+    runs-on: ubuntu-latest
+    outputs:
+      env_name: ${{ inputs.environment }}
+      env_short: ${{ inputs.env_short }}
+      tag: ${{ steps.ctx.outputs.tag }}
+      s3_bucket: ${{ inputs.s3_bucket }}
+    steps:
+      - id: ctx
+        env:
+          ENV_SHORT: ${{ inputs.env_short }}
+          SHA: ${{ github.sha }}
+        run: echo "tag=${ENV_SHORT}-${SHA::7}" >> "$GITHUB_OUTPUT"
+
+  build-push:
+    name: Build & push ${{ matrix.image }}
+    needs: context
+    runs-on: ubuntu-latest
+    environment: ${{ needs.context.outputs.env_name }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - image: uce-trade-api
+            context: backend/uce-trade-api
+          - image: uce-trade-gateway
+            context: infra/api-gateway
+          - image: uce-trade-landing
+            context: frontend/landing
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
+        with:
+          images: ${{ vars.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}
+          tags: |
+            type=raw,value=${{ needs.context.outputs.tag }}
+            type=raw,value=${{ needs.context.outputs.env_short }}-latest
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file || format('{0}/Dockerfile', matrix.context) }}
+          push: true
+          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            APP_ENV=${{ needs.context.outputs.env_short }}
+            API_BASE_URL=${{ vars.API_BASE_URL }}
+            SITE_URL=${{ vars.BASE_URL }}
+            CONTENTFUL_SPACE_ID=${{ secrets.CONTENTFUL_SPACE_ID }}
+            CONTENTFUL_DELIVERY_TOKEN=${{ secrets.CONTENTFUL_DELIVERY_TOKEN }}
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ needs.context.outputs.env_short }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ needs.context.outputs.env_short }}
+  # UT-151: when the environment variable S3_SYNC_VIA_SERVER is 'true', the build is copied to the EC2 host over SSH and
+  # synced to S3 with the instance role (LabInstanceProfile), so no AWS Academy credentials are needed in GitHub.
+  # Otherwise the AWS_* secrets are used; they expire with each lab session and must be refreshed.
+
+  deploy-s3:
+    name: Build and sync frontend to S3 (${{ needs.context.outputs.env_name }})
+    needs: context
+    runs-on: ubuntu-latest
+    environment: ${{ needs.context.outputs.env_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Setup Rust toolchain (wasm32-unknown-unknown)
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust Wasm build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: frontend/web-app/wasm-image-compressor
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        with:
+          tool: wasm-pack
+
+      - name: Build WebAssembly image compressor (NFR-21)
+        working-directory: frontend/web-app/wasm-image-compressor
+        run: wasm-pack build --target web --release --out-dir pkg
+
+      - name: Copy Wasm module into shell public assets
+        run: |
+          mkdir -p frontend/web-app/shell/public/wasm
+          cp frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor.js \
+             frontend/web-app/wasm-image-compressor/pkg/wasm_image_compressor_bg.wasm \
+             frontend/web-app/shell/public/wasm/
+
+      - name: Install dependencies and build shell for S3
+        env:
+          VITE_API_URL: ${{ vars.BASE_URL }}
+          VITE_APP_ENV: ${{ needs.context.outputs.env_short }}
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_KEYCLOAK_URL: ${{ vars.KEYCLOAK_URL }}
+          VITE_KEYCLOAK_REALM: uce-trade
+          VITE_KEYCLOAK_CLIENT_ID: uce-trade-web
+        run: |
+          npm ci
+          npm run build -w @uce-trade/shell
+
+      - name: Verify Wasm module is included in build output
+        run: |
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor.js
+          test -s frontend/web-app/shell/dist/wasm/wasm_image_compressor_bg.wasm
+
+      - name: Configure AWS credentials
+        if: vars.S3_SYNC_VIA_SERVER != 'true'
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Sync frontend build artifacts to S3
+        if: vars.S3_SYNC_VIA_SERVER != 'true'
+        run: |
+          aws s3 sync frontend/web-app/shell/dist "s3://${{ needs.context.outputs.s3_bucket }}" --delete
+
+      - name: Configure SSH for target host
+        if: vars.S3_SYNC_VIA_SERVER == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Sync frontend to S3 from the server (EC2 instance role)
+        if: vars.S3_SYNC_VIA_SERVER == 'true'
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+          S3_BUCKET: ${{ needs.context.outputs.s3_bucket }}
+        run: |
+          STAGING="/tmp/uce-trade-web-${GITHUB_RUN_ID}"
+          tar -C frontend/web-app/shell/dist -czf - . \
+            | ssh -i ~/.ssh/id_ed25519 "$TARGET" "rm -rf '$STAGING' && mkdir -p '$STAGING' && tar -xzf - -C '$STAGING'"
+          ssh -i ~/.ssh/id_ed25519 "$TARGET" \
+            "aws s3 sync '$STAGING' 's3://$S3_BUCKET' --delete --region us-east-1 && rm -rf '$STAGING'"
+
+  deploy:
+    name: Deploy to ${{ needs.context.outputs.env_name }}
+    needs: [context, build-push]
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ needs.context.outputs.env_name }}
+      url: ${{ vars.BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH for target host
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Pull images and restart the stack
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+          IMAGE_TAG: ${{ needs.context.outputs.tag }}
+          ENV_SHORT: ${{ needs.context.outputs.env_short }}
+          NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
+        run: |
+          scp -i ~/.ssh/id_ed25519 deploy/docker-compose.yml "deploy/docker-compose.$ENV_SHORT.yml" "$TARGET:/opt/uce-trade/"
+          ssh -i ~/.ssh/id_ed25519 "$TARGET" \
+            "cd /opt/uce-trade && \
+             export IMAGE_TAG='$IMAGE_TAG' DOCKERHUB_NAMESPACE='$NAMESPACE' && \
+             docker compose -f docker-compose.yml -f docker-compose.$ENV_SHORT.yml pull && \
+             docker compose -f docker-compose.yml -f docker-compose.$ENV_SHORT.yml up -d --remove-orphans"
+
+
+  smoke-test:
+    name: Smoke test ${{ needs.context.outputs.env_name }}
+    needs: [context, deploy]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.context.outputs.env_name }}
+    steps:
+      - name: Check backend health and S3 frontend endpoints
+        # UT-172: call the server directly (Host header) so the check does not depend on the
+        # instructor's Cloudflare rules (country filter), which block GitHub runners outside Ecuador.
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          S3_BUCKET: ${{ needs.context.outputs.s3_bucket }}
+        run: |
+          host="${BASE_URL#*://}"; host="${host%%/*}"
+          ok=0
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $host" "http://$DEPLOY_HOST/actuator/health" || true)
+            echo "/actuator/health ($host via $DEPLOY_HOST) -> $code (attempt $attempt)"
+            if [ "$code" = "200" ]; then ok=1; break; fi
+            sleep 10
+          done
+          [ "$ok" = "1" ] || { echo "Smoke test failed for /actuator/health"; exit 1; }
+
+          s3_code=$(curl -s -o /dev/null -w '%{http_code}' "http://${S3_BUCKET}.s3-website-us-east-1.amazonaws.com/" || true)
+          echo "S3 endpoint -> $s3_code"
+          [ "$s3_code" = "200" ] || { echo "Smoke test failed for S3 website endpoint"; exit 1; }

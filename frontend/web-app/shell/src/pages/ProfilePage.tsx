@@ -1,11 +1,25 @@
-import { Alert, Box, Button,CircularProgress, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 import ProfileForm from '../components/organisms/ProfileForm';
 import { useMyProfile } from '../hooks/useMyProfile';
 
 type Props = { onBack?: () => void };
 
 export default function ProfilePage({ onBack }: Props) {
-    const { profile, isLoading, isError, isStudent, form, onSubmit, isSaving, saved } = useMyProfile();
+    const {
+        profile,
+        isLoading,
+        isError,
+        isStudent,
+        form,
+        onSubmit,
+        isSaving,
+        saved,
+        onUploadAvatar,
+        onRemoveAvatar,
+        isUploadingAvatar,
+        isRemovingAvatar,
+        avatarError,
+    } = useMyProfile();
     const rootError = form.formState.errors.root?.message;
 
     return (
@@ -28,8 +42,18 @@ export default function ProfilePage({ onBack }: Props) {
             {rootError && <Alert severity="error" sx={{ mb: 2 }}>{rootError}</Alert>}
 
             {profile && (
-                <ProfileForm profile={profile} isStudent={isStudent} form={form}
-                             onSubmit={onSubmit} isSaving={isSaving} />
+                <ProfileForm
+                    profile={profile}
+                    isStudent={isStudent}
+                    form={form}
+                    onSubmit={onSubmit}
+                    isSaving={isSaving}
+                    onUploadAvatar={onUploadAvatar}
+                    onRemoveAvatar={onRemoveAvatar}
+                    isUploadingAvatar={isUploadingAvatar}
+                    isRemovingAvatar={isRemovingAvatar}
+                    avatarError={avatarError}
+                />
             )}
         </Box>
     );

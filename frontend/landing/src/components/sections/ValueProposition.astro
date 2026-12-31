@@ -1,0 +1,33 @@
+---
+import Section from '@/components/ui/Section.astro';
+import Card from '@/components/ui/Card.astro';
+
+const highlights = [
+  {
+    title: 'Built for the UCE community',
+    text: 'Focused on Universidad Central del Ecuador users, organized into three clear roles: student, client and admin.',
+  },
+  {
+    title: 'Clear earnings upfront',
+    text: 'Students see the platform commission and their estimated net earnings before submitting a venture.',
+  },
+  {
+    title: 'Pending review workflow',
+    text: 'Every new or edited venture enters PENDING status while waiting for review.',
+  },
+  {
+    title: 'Keycloak authentication',
+    text: 'Student sign-up and login run through Keycloak using OAuth 2.0 and OpenID Connect.',
+  },
+];
+---
+
+<Section
+  id="value"
+  title="Why it is different"
+  intro="Instead of being a general marketplace, UCE Trade focuses specifically on how student entrepreneurs at UCE publish and manage what they sell."
+>
+  <div class="grid gap-6 sm:grid-cols-2">
+    {highlights.map((item) => <Card title={item.title}>{item.text}</Card>)}
+  </div>
+</Section>
