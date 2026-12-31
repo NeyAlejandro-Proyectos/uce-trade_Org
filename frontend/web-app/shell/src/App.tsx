@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import { Box, CircularProgress } from '@mui/material';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import AuthCallbackPage from './pages/AuthCallbackPage';
+import CatalogPage from './pages/CatalogPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
+import MarketplaceHomePage from './pages/MarketplaceHomePage';
 import ProfilePage from './pages/ProfilePage';
 import StudentSignUpPage from './pages/StudentSignUpPage';
 import StudentVenturesPage from './pages/StudentVenturesPage';
@@ -14,7 +16,6 @@ import { getRoleHomePath } from './utils/roleRedirect';
 import { AppNavBar } from './components/organisms/AppNavBar';
 import AdminPendingVenturesPage from './pages/AdminPendingVenturesPage';
 import AdminCommissionSettingsPage from './pages/AdminCommissionSettingsPage';
-import ExplorerPage from './pages/ExplorerPage';
 
 type RoleGuardProps = {
     allowedRoles: UserRole[];
@@ -79,8 +80,6 @@ export default function App() {
                             )
                         }
                     />
-                    {/* Public catalog: no sign-in required (US-07) */}
-                    <Route path="/explorer" element={<ExplorerPage />} />
                     <Route
                         path="/student/dashboard"
                         element={
@@ -97,14 +96,8 @@ export default function App() {
                             </RoleGuard>
                         }
                     />
-                    <Route
-                        path="/home"
-                        element={
-                            <RoleGuard allowedRoles={['UCE_CLIENT', 'UCE_STUDENT', 'UCE_ADMIN']}>
-                                <HomePage />
-                            </RoleGuard>
-                        }
-                    />
+                    <Route path="/explorer" element={<CatalogPage />} />
+                    <Route path="/home" element={<MarketplaceHomePage />} />
                     <Route
                         path="/admin/dashboard"
                         element={
