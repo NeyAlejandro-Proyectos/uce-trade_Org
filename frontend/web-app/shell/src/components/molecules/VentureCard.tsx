@@ -1,173 +1,80 @@
 import { useState } from 'react';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
-import {
-    Box,
-    Card,
-    CardActionArea,
-    CardContent,
-    Chip,
-    Rating,
-    Stack,
-    Typography,
-} from '@mui/material';
+import { Box, Card, CardActionArea, Rating, Typography } from '@mui/material';
 import type { FeaturedVentureItem } from '../../model/catalog';
-
-function formatPrice(price: number): string {
-    const safePrice = Number.isFinite(Number(price)) ? Number(price) : 0;
-    return `$${safePrice.toFixed(2)}`;
-}
 
 type Props = {
     venture: FeaturedVentureItem;
     onClick?: (venture: FeaturedVentureItem) => void;
 };
 
-// Reusable venture card molecule for Home featured grid (UT-27) and catalog search results (UT-29).
+// Venture card of the Home and Explorer pages. Colors and sizes follow the Figma design system.
 export default function VentureCard({ venture, onClick }: Props) {
-    const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(null);
-    const showThumbnail =
-        Boolean(venture.thumbnailUrl) && failedThumbnailUrl !== venture.thumbnailUrl;
-    const hasRating =
-        venture.averageRating !== null &&
-        venture.averageRating !== undefined &&
-        Number.isFinite(Number(venture.averageRating));
+    const [imageError, setImageError] = useState(false);
 
     const content = (
-        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+        <>
             <Box
                 sx={{
-                    position: 'relative',
-                    width: '100%',
-                    aspectRatio: '16 / 10',
-                    bgcolor: '#fdf7ea',
+                    height: 160,
+                    bgcolor: '#FFF9EE',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    overflow: 'hidden',
-                    borderBottom: '1px solid',
-                    borderColor: '#f0e4c8',
                 }}
             >
-                {showThumbnail ? (
+                {venture.thumbnailUrl && !imageError ? (
                     <Box
                         component="img"
-                        src={venture.thumbnailUrl ?? undefined}
+                        src={venture.thumbnailUrl}
                         alt={venture.title}
-                        onError={() => setFailedThumbnailUrl(venture.thumbnailUrl)}
+                        onError={() => setImageError(true)}
                         sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                 ) : (
-                    <ImageOutlinedIcon
-                        aria-hidden="true"
-                        sx={{ fontSize: 44, color: 'secondary.main', opacity: 0.7 }}
-                    />
+                    <ImageOutlinedIcon aria-hidden="true" sx={{ fontSize: 24, color: '#5B6472' }} />
                 )}
             </Box>
 
-            <CardContent
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    flexGrow: 1,
-                    p: 2,
-                    '&:last-child': { pb: 2 },
-                }}
-            >
-                <Chip
-                    label={venture.categoryName}
-                    size="small"
-                    sx={{
-                        alignSelf: 'flex-start',
-                        mb: 1,
-                        bgcolor: '#fdf7ea',
-                        color: 'primary.main',
-                        fontWeight: 700,
-                        fontSize: '0.72rem',
-                        borderRadius: 999,
-                    }}
-                />
-
+            <Box sx={{ p: 2 }}>
+                <Typography sx={{ fontSize: 12, lineHeight: '16px', fontWeight: 600, color: '#5B6472' }}>
+                    {venture.categoryName}
+                </Typography>
                 <Typography
-                    variant="subtitle1"
-                    component="h3"
-                    sx={{
-                        fontWeight: 800,
-                        color: 'primary.main',
-                        lineHeight: 1.3,
-                        mb: 1.5,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                    }}
+                    component="h2"
+                    sx={{ mt: 0.5, fontSize: 16, lineHeight: '24px', fontWeight: 600, color: '#1F2937' }}
                 >
                     {venture.title}
                 </Typography>
-
-                <Box sx={{ mt: 'auto' }}>
-                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mb: 1.25 }}>
-                        {hasRating ? (
-                            <>
-                                <Rating
-                                    name={`rating-${venture.id}`}
-                                    value={Number(venture.averageRating)}
-                                    precision={0.5}
-                                    readOnly
-                                    size="small"
-                                    sx={{
-                                        color: '#efb034',
-                                        '& .MuiRating-iconEmpty': { color: '#e6d8b5' },
-                                    }}
-                                />
-                                <Typography
-                                    variant="body2"
-                                    sx={{ fontWeight: 700, color: 'primary.main' }}
-                                >
-                                    {Number(venture.averageRating).toFixed(1)}
-                                </Typography>
-                            </>
-                        ) : (
-                            <Typography variant="body2" color="text.secondary">
-                                No ratings yet
+                <Box sx={{ mt: 0.5, minHeight: 20, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    {venture.averageRating === null ? (
+                        <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#5B6472' }}>No ratings yet</Typography>
+                    ) : (
+                        <>
+                            <Rating
+                                value={venture.averageRating}
+                                precision={0.5}
+                                readOnly
+                                size="small"
+                                sx={{ color: '#EFB034', '& .MuiRating-iconEmpty': { color: '#D9DEE7' } }}
+                            />
+                            <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#5B6472' }}>
+                                {venture.averageRating.toFixed(1)}
                             </Typography>
-                        )}
-                    </Stack>
-
-                    <Typography
-                        variant="h6"
-                        component="p"
-                        sx={{ fontWeight: 800, color: 'primary.main', fontSize: '1.1rem' }}
-                    >
-                        {formatPrice(venture.price)}
-                    </Typography>
+                        </>
+                    )}
                 </Box>
-            </CardContent>
-        </Box>
+                <Typography sx={{ mt: 0.5, fontSize: 18, lineHeight: '26px', fontWeight: 700, color: '#8A6100' }}>
+                    ${venture.price.toFixed(2)}
+                </Typography>
+            </Box>
+        </>
     );
 
     return (
-        <Card
-            elevation={0}
-            sx={{
-                height: '100%',
-                border: '1px solid',
-                borderColor: '#e2e8f0',
-                borderRadius: 1,
-                overflow: 'hidden',
-                bgcolor: 'common.white',
-                transition: 'transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease',
-                '&:hover': {
-                    transform: 'translateY(-2px)',
-                    borderColor: 'secondary.main',
-                    boxShadow: '0 10px 24px rgba(13, 33, 73, 0.08)',
-                },
-            }}
-        >
+        <Card variant="outlined" sx={{ height: '100%', borderColor: '#D9DEE7', borderRadius: '20px' }}>
             {onClick ? (
-                <CardActionArea
-                    onClick={() => onClick(venture)}
-                    sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}
-                >
+                <CardActionArea onClick={() => onClick(venture)} sx={{ height: '100%' }}>
                     {content}
                 </CardActionArea>
             ) : (

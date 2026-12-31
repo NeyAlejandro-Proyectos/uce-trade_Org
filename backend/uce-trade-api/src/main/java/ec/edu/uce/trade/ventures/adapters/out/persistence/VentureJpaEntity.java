@@ -15,6 +15,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.hibernate.annotations.SQLRestriction;
+import java.time.Instant;
 
 /**
  * {@code ventures} table (Data Model, UT-9). Soft-deleted rows are kept but hidden from
@@ -68,6 +69,12 @@ public class VentureJpaEntity extends AuditableEntity {
 
     @Column(name = "average_rating", precision = 3, scale = 2)
     private BigDecimal averageRating;
+    
+    @Column(name = "reviewed_by", length = 64)
+    private String reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private Instant reviewedAt;
 
     protected VentureJpaEntity() {
     }
@@ -94,6 +101,16 @@ public class VentureJpaEntity extends AuditableEntity {
         this.estimatedNetEarnings = venture.estimatedNetEarnings();
         this.status = venture.status();
         this.rejectionReason = venture.rejectionReason();
+    }
+    
+    public boolean isPending() {
+        return status == VentureStatus.PENDING;
+    }
+
+    /** Records the admin who approved or rejected the venture (FR-30). */
+    public void markReviewed(String reviewedBy, Instant reviewedAt) {
+        this.reviewedBy = reviewedBy;
+        this.reviewedAt = reviewedAt;
     }
 
     public Venture toDomain() {

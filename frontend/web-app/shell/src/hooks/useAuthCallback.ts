@@ -16,7 +16,7 @@ export function useAuthCallback() {
 
     useEffect(() => {
         if (user) {
-            navigate(getRoleHomePath(user.role), { replace: true });
+            void navigate(getRoleHomePath(user.role), { replace: true });
             return;
         }
 
@@ -31,7 +31,7 @@ export function useAuthCallback() {
                     return;
                 }
                 startSession(result.user, result.accessToken);
-                navigate(getRoleHomePath(result.user.role), { replace: true });
+                void navigate(getRoleHomePath(result.user.role), { replace: true });
             })
             .catch(() => {
                 if (!active) return;

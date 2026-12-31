@@ -49,4 +49,31 @@ class AvatarImageTest {
                 .isInstanceOf(IdentityValidationException.class)
                 .hasMessage(AvatarImage.TOO_LARGE_MESSAGE);
     }
+
+    @Test
+    void comparesImagesByTheirContent() {
+        byte[] jpeg = new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x01};
+        byte[] otherJpeg = new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x02};
+
+        AvatarImage image = AvatarImage.validate(jpeg);
+        AvatarImage sameImage = AvatarImage.validate(jpeg.clone());
+
+        assertThat(image)
+                .isEqualTo(sameImage)
+                .hasSameHashCodeAs(sameImage)
+                .isNotEqualTo(AvatarImage.validate(otherJpeg))
+                .hasToString("AvatarImage[size=4, contentType=image/jpeg, extension=jpg]");
+    }
+
+    @Test
+    void imagesWithDifferentTypeAreNotEqual() {
+        byte[] jpeg = new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x01};
+        AvatarImage image = AvatarImage.validate(jpeg);
+        Object anotherObject = "photo";
+
+        assertThat(image)
+                .isNotEqualTo(new AvatarImage(jpeg, "image/png", "jpg"))
+                .isNotEqualTo(new AvatarImage(jpeg, "image/jpeg", "png"))
+                .isNotEqualTo(anotherObject);
+    }
 }
