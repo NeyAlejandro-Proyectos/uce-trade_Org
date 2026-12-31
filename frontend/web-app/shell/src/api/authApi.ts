@@ -96,7 +96,12 @@ type SyncUserResponse = {
     role: UserRole;
 };
 
+type MeResponse = {
+    avatarUrl?: string | null;
+};
+
 // Creates or updates the local user from the verified JWT claims (US03-R3)
+// and hydrates avatarUrl from /users/me so the navbar shows it right after login (UT-122).
 export async function syncSession(): Promise<LoginResult> {
     const accessToken = keycloak.token;
     if (!accessToken) {
@@ -110,8 +115,28 @@ export async function syncSession(): Promise<LoginResult> {
         throw new Error('Something went wrong. Try again.');
     }
     const body: SyncUserResponse = await response.json();
+
+    let avatarUrl: string | null | undefined;
+    try {
+        const meResponse = await fetch(`${API_URL}/api/v1/users/me`, {
+            headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (meResponse.ok) {
+            const me: MeResponse = await meResponse.json();
+            avatarUrl = me.avatarUrl;
+        }
+    } catch {
+        // Keep login working with initials if fetching the avatar fails (UT-122)
+    }
+
     return {
-        user: { id: body.id, fullName: body.fullName, email: body.email, role: body.role },
+        user: {
+            id: body.id,
+            fullName: body.fullName,
+            email: body.email,
+            role: body.role,
+            avatarUrl,
+        },
         accessToken,
     };
 }
