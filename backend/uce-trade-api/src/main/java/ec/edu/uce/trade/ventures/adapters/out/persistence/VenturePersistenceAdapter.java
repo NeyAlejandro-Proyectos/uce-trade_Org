@@ -9,6 +9,9 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import ec.edu.uce.trade.ventures.domain.VentureAlreadyReviewedException;
+import ec.edu.uce.trade.ventures.domain.VentureStatus;
+import java.time.Instant;
 
 @Component
 public class VenturePersistenceAdapter implements VentureRepositoryPort {
@@ -60,5 +63,28 @@ public class VenturePersistenceAdapter implements VentureRepositoryPort {
                 .orElseThrow(() -> new VentureNotFoundException("Venture not found: " + id));
         entity.markDeleted(JpaAuditingConfig.currentAuditor());
         springDataVentureRepository.saveAndFlush(entity);
+    }
+        @Override
+    @Transactional(readOnly = true)
+    public List<Venture> findByStatus(VentureStatus status) {
+        if (status == null) {
+            return List.of();
+        }
+        return springDataVentureRepository.findByStatusOrderByCreatedAtAsc(status).stream()
+                .map(VentureJpaEntity::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public Venture saveModeration(Venture venture, String reviewedBy, Instant reviewedAt) {
+        VentureJpaEntity entity = springDataVentureRepository.findById(venture.id())
+                .orElseThrow(() -> new VentureNotFoundException("Venture not found: " + venture.id()));
+        if (!entity.isPending()) {
+            throw new VentureAlreadyReviewedException("Venture was already reviewed");
+        }
+        entity.apply(venture);
+        entity.markReviewed(reviewedBy, reviewedAt);
+        return springDataVentureRepository.saveAndFlush(entity).toDomain();
     }
 }

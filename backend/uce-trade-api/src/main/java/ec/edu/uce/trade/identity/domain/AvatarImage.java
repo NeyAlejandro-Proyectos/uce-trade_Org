@@ -1,6 +1,7 @@
 package ec.edu.uce.trade.identity.domain;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * Validated profile photo payload (US-28 / UT-122).
@@ -26,6 +27,25 @@ public record AvatarImage(byte[] bytes, String contentType, String extension) {
         return Arrays.copyOf(bytes, bytes.length);
     }
 
+    // Records compare arrays by reference, so the image content is compared here instead.
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof AvatarImage image
+                && Arrays.equals(bytes, image.bytes)
+                && Objects.equals(contentType, image.contentType)
+                && Objects.equals(extension, image.extension);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(Arrays.hashCode(bytes), contentType, extension);
+    }
+
+    @Override
+    public String toString() {
+        return "AvatarImage[size=" + bytes.length + ", contentType=" + contentType
+                + ", extension=" + extension + "]";
+    }
     public static AvatarImage validate(byte[] rawBytes) {
         if (rawBytes == null || rawBytes.length == 0) {
             throw new IdentityValidationException("Image file must not be empty");

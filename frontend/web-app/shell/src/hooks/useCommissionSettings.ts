@@ -35,7 +35,7 @@ export function useCommissionSettings() {
             updateCommissionSettings(Number(values.commissionPercentage.trim())),
         onSuccess: (updated) => {
             queryClient.setQueryData(COMMISSION_SETTINGS_KEY, updated);
-            queryClient.invalidateQueries({ queryKey: ['config', 'commission'] });
+            void queryClient.invalidateQueries({ queryKey: ['config', 'commission'] });
             setSaved(true);
         },
         onError: (error) => {

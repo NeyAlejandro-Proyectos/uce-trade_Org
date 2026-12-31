@@ -24,6 +24,7 @@
     "@hookform/resolvers": "^7.0.10",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
+    "@sentry/react": "^11.30.0",
     "@tanstack/react-query": "^5.108.6",
     "keycloak-js": "^26.2.5",
     "react": "^19.3.1",

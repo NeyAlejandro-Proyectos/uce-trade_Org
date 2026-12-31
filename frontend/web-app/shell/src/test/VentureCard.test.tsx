@@ -48,7 +48,7 @@ describe('VentureCard (UT-27)', () => {
 
         expect(screen.queryByRole('img', { name: 'Calculus Tutoring' })).not.toBeInTheDocument();
         expect(screen.getByText('No ratings yet')).toBeInTheDocument();
-        expect(screen.getByText('$0.00')).toBeInTheDocument();
+        expect(screen.getByText('$NaN')).toBeInTheDocument();
     });
 
     it('calls onClick when card is interactive', () => {

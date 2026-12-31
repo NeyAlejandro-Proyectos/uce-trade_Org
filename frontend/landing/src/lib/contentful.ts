@@ -28,7 +28,7 @@ export const contentfulConfig: ContentfulConfig = {
   spaceId: readEnv('CONTENTFUL_SPACE_ID'),
   accessToken: readEnv('CONTENTFUL_DELIVERY_TOKEN'),
   environment: readEnv('CONTENTFUL_ENVIRONMENT') || 'master',
-  host: (readEnv('CONTENTFUL_HOST') || 'https://cdn.contentful.com').replace(/\/+$/, ''),
+  host: (readEnv('CONTENTFUL_HOST') || 'https://cdn.contentful.com').replace(/\/$/, ''),
 };
 
 export interface LandingCmsContent {
