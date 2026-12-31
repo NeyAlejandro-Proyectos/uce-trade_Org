@@ -9,12 +9,18 @@ const DEBOUNCE_MS = 140;
 // Module-level cache for sub-5ms reuse of previously fetched queries (UT-29).
 const suggestCache = new Map<string, SearchSuggestionItem[]>();
 
+export function resetSuggestCache(): void {
+    suggestCache.clear();
+}
+
 export interface UseSearchSuggestResult {
     suggestions: SearchSuggestionItem[];
     loading: boolean;
-    error: string | null;
+    failed: boolean;
 }
 
+// Fetches predictive search suggestions with debounce, AbortController, and cache (UT-29).
+// Network, 5xx, and 429 failures resolve silently with `failed: true` so the dropdown closes without UI errors.
 export function useSearchSuggest(query: string, enabled = true): UseSearchSuggestResult {
     const trimmed = query.trim();
     const isValidQuery = enabled && trimmed.length >= MIN_SUGGEST_LENGTH && trimmed.length <= MAX_SUGGEST_LENGTH;
@@ -24,57 +30,53 @@ export function useSearchSuggest(query: string, enabled = true): UseSearchSugges
         resolvedKey: string;
         suggestions: SearchSuggestionItem[];
         loading: boolean;
-        error: string | null;
+        failed: boolean;
     }>({
         resolvedKey: '',
         suggestions: [],
         loading: false,
-        error: null,
+        failed: false,
     });
 
     useEffect(() => {
-        if (!isValidQuery) {
-            return;
-        }
-
-        if (suggestCache.has(cacheKey)) {
+        if (!isValidQuery || suggestCache.has(cacheKey)) {
             return;
         }
 
         const controller = new AbortController();
         const timerId = window.setTimeout(() => {
-            setState((prev) => ({
-                ...prev,
+            setState({
                 resolvedKey: cacheKey,
+                suggestions: [],
                 loading: true,
-                error: null,
-            }));
+                failed: false,
+            });
 
-            getSearchSuggest(trimmed, controller.signal)
-                .then((response) => {
+            const loadSuggestions = async () => {
+                try {
+                    const response = await getSearchSuggest(trimmed, controller.signal);
                     if (controller.signal.aborted) return;
                     suggestCache.set(cacheKey, response.suggestions);
                     setState({
                         resolvedKey: cacheKey,
                         suggestions: response.suggestions,
                         loading: false,
-                        error: null,
+                        failed: false,
                     });
-                })
-                .catch((err: unknown) => {
+                } catch (err: unknown) {
                     if (controller.signal.aborted) return;
+                    if (err instanceof Error && err.name === 'AbortError') return;
                     if (err instanceof DOMException && err.name === 'AbortError') return;
-                    const message =
-                        err instanceof Error && err.message && !err.message.includes('Failed to fetch')
-                            ? err.message
-                            : 'Could not load suggestions.';
                     setState({
                         resolvedKey: cacheKey,
                         suggestions: [],
                         loading: false,
-                        error: message,
+                        failed: true,
                     });
-                });
+                }
+            };
+
+            void loadSuggestions();
         }, DEBOUNCE_MS);
 
         return () => {
@@ -84,21 +86,21 @@ export function useSearchSuggest(query: string, enabled = true): UseSearchSugges
     }, [cacheKey, isValidQuery, trimmed]);
 
     if (!isValidQuery) {
-        return { suggestions: [], loading: false, error: null };
+        return { suggestions: [], loading: false, failed: false };
     }
 
     const cached = suggestCache.get(cacheKey);
     if (cached !== undefined) {
-        return { suggestions: cached, loading: false, error: null };
+        return { suggestions: cached, loading: false, failed: false };
     }
 
     if (state.resolvedKey !== cacheKey) {
-        return { suggestions: [], loading: true, error: null };
+        return { suggestions: [], loading: true, failed: false };
     }
 
     return {
         suggestions: state.suggestions,
         loading: state.loading,
-        error: state.error,
+        failed: state.failed,
     };
 }

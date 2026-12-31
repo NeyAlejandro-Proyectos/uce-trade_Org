@@ -15,6 +15,7 @@ import {
 import type { CategoryItem } from '../../model/catalog';
 
 const COMING_SOON_TEXT = 'Coming soon (backend support pending)';
+const CATEGORY_SKELETON_KEYS = ['cat-sk-1', 'cat-sk-2', 'cat-sk-3', 'cat-sk-4', 'cat-sk-5'] as const;
 
 type Props = {
     categories: CategoryItem[];
@@ -86,9 +87,9 @@ export default function CatalogFilters({
 
                 {categoriesLoading ? (
                     <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
-                        {Array.from({ length: 5 }).map((_, index) => (
+                        {CATEGORY_SKELETON_KEYS.map((key) => (
                             <Skeleton
-                                key={`filter-cat-skeleton-${index}`}
+                                key={key}
                                 variant="rounded"
                                 width={88}
                                 height={32}

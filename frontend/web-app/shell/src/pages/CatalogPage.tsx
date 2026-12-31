@@ -20,6 +20,14 @@ import { useCatalogVentures } from '../hooks/useCatalogVentures';
 import type { CategoryItem, SearchSuggestionItem } from '../model/catalog';
 
 const DEFAULT_PAGE_SIZE = 20;
+const CATALOG_SKELETON_KEYS = [
+    'catalog-sk-1',
+    'catalog-sk-2',
+    'catalog-sk-3',
+    'catalog-sk-4',
+    'catalog-sk-5',
+    'catalog-sk-6',
+] as const;
 
 // Explore ventures catalog page with predictive search, filters, and pagination (UT-29, US-08).
 export default function CatalogPage() {
@@ -28,8 +36,10 @@ export default function CatalogPage() {
 
     const urlQ = searchParams.get('q') ?? '';
     const categoryId = searchParams.get('categoryId') ?? '';
-    const rawPage = Number.parseInt(searchParams.get('page') ?? '0', 10);
-    const page = Number.isFinite(rawPage) && rawPage >= 0 ? rawPage : 0;
+    const rawPage = Number.parseInt(searchParams.get('page') ?? '1', 10);
+    // URL pagination is 1-based (?page=1 or omitted for first page); API expects 0-based page index.
+    const displayPage = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+    const apiPage = displayPage - 1;
 
     const [searchInput, setSearchInput] = useState(urlQ);
     const [prevUrlQ, setPrevUrlQ] = useState(urlQ);
@@ -44,23 +54,29 @@ export default function CatalogPage() {
     useEffect(() => {
         const controller = new AbortController();
 
-        getCategories(controller.signal)
-            .then((response) => {
+        const loadCategories = async () => {
+            try {
+                const response = await getCategories(controller.signal);
                 if (controller.signal.aborted) return;
                 setCategories(response.items);
-                setCategoriesLoading(false);
-            })
-            .catch((err: unknown) => {
+            } catch (err: unknown) {
                 if (controller.signal.aborted) return;
+                if (err instanceof Error && err.name === 'AbortError') return;
                 if (err instanceof DOMException && err.name === 'AbortError') return;
-                setCategoriesLoading(false);
-            });
+            } finally {
+                if (!controller.signal.aborted) {
+                    setCategoriesLoading(false);
+                }
+            }
+        };
+
+        void loadCategories();
 
         return () => controller.abort();
     }, []);
 
     const { data, loading, error, refetch } = useCatalogVentures({
-        page,
+        page: apiPage,
         size: DEFAULT_PAGE_SIZE,
         categoryId,
         q: urlQ,
@@ -70,26 +86,26 @@ export default function CatalogPage() {
         const params = new URLSearchParams();
         const nextQ = (next.q ?? '').trim();
         const nextCategoryId = (next.categoryId ?? '').trim();
-        const nextPage = next.page ?? 0;
+        const nextPage = next.page ?? 1;
 
         if (nextQ) params.set('q', nextQ);
         if (nextCategoryId) params.set('categoryId', nextCategoryId);
-        if (nextPage > 0) params.set('page', String(nextPage));
+        if (nextPage > 1) params.set('page', String(nextPage));
 
         setSearchParams(params);
     };
 
     const handleSearch = (query: string) => {
-        updateQueryParams({ q: query, categoryId, page: 0 });
+        updateQueryParams({ q: query, categoryId, page: 1 });
     };
 
     const handleSelectSuggestion = (suggestion: SearchSuggestionItem) => {
         setSearchInput(suggestion.title);
-        updateQueryParams({ q: suggestion.title, categoryId, page: 0 });
+        updateQueryParams({ q: suggestion.title, categoryId, page: 1 });
     };
 
     const handleApplyFilters = (nextCategoryId: string) => {
-        updateQueryParams({ q: urlQ, categoryId: nextCategoryId, page: 0 });
+        updateQueryParams({ q: urlQ, categoryId: nextCategoryId, page: 1 });
     };
 
     const handleClearFilters = () => {
@@ -98,17 +114,17 @@ export default function CatalogPage() {
     };
 
     const handlePageChange = (_: unknown, nextOneIndexedPage: number) => {
-        updateQueryParams({ q: urlQ, categoryId, page: nextOneIndexedPage - 1 });
+        updateQueryParams({ q: urlQ, categoryId, page: nextOneIndexedPage });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const items = data?.items ?? [];
     const totalElements = data?.totalElements ?? 0;
     const totalPages = data?.totalPages ?? 0;
-    const currentPage = data?.page ?? page;
+    const currentApiPage = data?.page ?? apiPage;
     const pageSize = data?.size ?? DEFAULT_PAGE_SIZE;
-    const startItem = totalElements === 0 ? 0 : currentPage * pageSize + 1;
-    const endItem = Math.min(totalElements, currentPage * pageSize + items.length);
+    const startItem = totalElements === 0 ? 0 : currentApiPage * pageSize + 1;
+    const endItem = Math.min(totalElements, currentApiPage * pageSize + items.length);
 
     return (
         <Box sx={{ bgcolor: 'common.white', minHeight: 'calc(100vh - 56px)' }}>
@@ -137,7 +153,9 @@ export default function CatalogPage() {
                             <MuiButton
                                 variant="text"
                                 size="small"
-                                onClick={() => navigate('/home')}
+                                onClick={() => {
+                                    void navigate('/home');
+                                }}
                                 sx={{ px: 0, py: 0.5, mb: 0.5, color: 'text.secondary' }}
                             >
                                 ← Home
@@ -204,9 +222,9 @@ export default function CatalogPage() {
                                         },
                                     }}
                                 >
-                                    {Array.from({ length: 6 }).map((_, index) => (
+                                    {CATALOG_SKELETON_KEYS.map((key) => (
                                         <Skeleton
-                                            key={`catalog-skeleton-${index}`}
+                                            key={key}
                                             variant="rounded"
                                             height={290}
                                             sx={{ borderRadius: 1 }}
@@ -299,7 +317,7 @@ export default function CatalogPage() {
                                     {totalPages > 1 && (
                                         <Pagination
                                             count={totalPages}
-                                            page={currentPage + 1}
+                                            page={currentApiPage + 1}
                                             onChange={handlePageChange}
                                             color="primary"
                                             shape="rounded"

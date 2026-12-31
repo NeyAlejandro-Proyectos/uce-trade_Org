@@ -5,6 +5,7 @@ import AuthCallbackPage from './pages/AuthCallbackPage';
 import CatalogPage from './pages/CatalogPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
+import MarketplaceHomePage from './pages/MarketplaceHomePage';
 import ProfilePage from './pages/ProfilePage';
 import StudentSignUpPage from './pages/StudentSignUpPage';
 import StudentVenturesPage from './pages/StudentVenturesPage';
@@ -95,15 +96,8 @@ export default function App() {
                             </RoleGuard>
                         }
                     />
-                    <Route path="/explore" element={<CatalogPage />} />
-                    <Route
-                        path="/home"
-                        element={
-                            <RoleGuard allowedRoles={['UCE_CLIENT', 'UCE_STUDENT', 'UCE_ADMIN']}>
-                                <HomePage />
-                            </RoleGuard>
-                        }
-                    />
+                    <Route path="/explorer" element={<CatalogPage />} />
+                    <Route path="/home" element={<MarketplaceHomePage />} />
                     <Route
                         path="/admin/dashboard"
                         element={

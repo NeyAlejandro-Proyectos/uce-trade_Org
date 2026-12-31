@@ -52,8 +52,8 @@ type Props = {
 };
 
 export default function CategoryCard({ category, onClick }: Props) {
-    const [imageError, setImageError] = useState(false);
-    const showImage = Boolean(category.iconUrl) && !imageError;
+    const [failedIconUrl, setFailedIconUrl] = useState<string | null>(null);
+    const showImage = Boolean(category.iconUrl) && failedIconUrl !== category.iconUrl;
 
     const content = (
         <Box
@@ -87,7 +87,7 @@ export default function CategoryCard({ category, onClick }: Props) {
                         component="img"
                         src={category.iconUrl ?? undefined}
                         alt={category.name}
-                        onError={() => setImageError(true)}
+                        onError={() => setFailedIconUrl(category.iconUrl)}
                         sx={{ width: 28, height: 28, objectFit: 'contain' }}
                     />
                 ) : (

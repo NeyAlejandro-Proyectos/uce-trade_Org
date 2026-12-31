@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import {
     Box,
@@ -43,12 +43,21 @@ export default function SearchBar({
     maxWidth = 600,
 }: Props) {
     const containerRef = useRef<HTMLDivElement>(null);
+    const listboxId = useId();
+    const optionId = (index: number) => `${listboxId}-option-${index}`;
+
     const [open, setOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(-1);
 
     const trimmed = value.trim();
-    const shouldShowDropdown = open && trimmed.length >= 2;
-    const { suggestions, loading, error } = useSearchSuggest(value, shouldShowDropdown);
+    const shouldFetch = open && trimmed.length >= 2;
+    const { suggestions, loading, failed } = useSearchSuggest(value, shouldFetch);
+    // Close dropdown silently when suggestions request fails (network, 5xx, or 429).
+    const isOpen = shouldFetch && !failed;
+    const activeDescendantId =
+        isOpen && !loading && activeIndex >= 0 && activeIndex < suggestions.length
+            ? optionId(activeIndex)
+            : undefined;
 
     useEffect(() => {
         const handleOutsideClick = (event: MouseEvent) => {
@@ -87,7 +96,7 @@ export default function SearchBar({
             return;
         }
 
-        if (!shouldShowDropdown || suggestions.length === 0) {
+        if (!isOpen || suggestions.length === 0) {
             return;
         }
 
@@ -116,7 +125,7 @@ export default function SearchBar({
                         alignItems: 'center',
                         borderRadius: 999,
                         border: '1px solid',
-                        borderColor: shouldShowDropdown ? 'secondary.main' : '#e6d8b5',
+                        borderColor: isOpen ? 'secondary.main' : '#e6d8b5',
                         bgcolor: 'common.white',
                         px: 1,
                         py: 0.5,
@@ -151,8 +160,10 @@ export default function SearchBar({
                                 ),
                                 inputProps: {
                                     'aria-label': 'Search student ventures',
-                                    'aria-expanded': shouldShowDropdown,
+                                    'aria-expanded': isOpen,
+                                    'aria-controls': listboxId,
                                     'aria-autocomplete': 'list',
+                                    'aria-activedescendant': activeDescendantId,
                                     role: 'combobox',
                                     autoComplete: 'off',
                                 },
@@ -177,8 +188,9 @@ export default function SearchBar({
                 </Paper>
             </Box>
 
-            {shouldShowDropdown && (
+            {isOpen && (
                 <Paper
+                    id={listboxId}
                     elevation={4}
                     role="listbox"
                     aria-label="Search suggestions"
@@ -210,25 +222,21 @@ export default function SearchBar({
                         </Stack>
                     )}
 
-                    {!loading && error && (
-                        <Typography variant="body2" color="error" sx={{ py: 2, px: 2.5, textAlign: 'left' }}>
-                            {error}
-                        </Typography>
-                    )}
-
-                    {!loading && !error && suggestions.length === 0 && (
+                    {!loading && suggestions.length === 0 && (
                         <Typography variant="body2" color="text.secondary" sx={{ py: 2, px: 2.5, textAlign: 'left' }}>
                             No suggestions found for &ldquo;{trimmed}&rdquo;.
                         </Typography>
                     )}
 
-                    {!loading && !error && suggestions.length > 0 && (
+                    {!loading && suggestions.length > 0 && (
                         <List disablePadding>
                             {suggestions.map((item, index) => (
                                 <Box key={item.id}>
                                     {index > 0 && <Divider component="li" sx={{ borderColor: '#f5ecd7' }} />}
                                     <ListItemButton
+                                        id={optionId(index)}
                                         role="option"
+                                        aria-selected={index === activeIndex}
                                         selected={index === activeIndex}
                                         onClick={() => handleSelect(item)}
                                         sx={{

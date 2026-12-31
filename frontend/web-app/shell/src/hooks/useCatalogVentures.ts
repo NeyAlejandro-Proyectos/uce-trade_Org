@@ -35,17 +35,18 @@ export function useCatalogVentures(params: CatalogVenturesParams): UseCatalogVen
     useEffect(() => {
         const controller = new AbortController();
 
-        getCatalogVentures({ page, size, categoryId, q }, controller.signal)
-            .then((response) => {
+        const loadVentures = async () => {
+            try {
+                const response = await getCatalogVentures({ page, size, categoryId, q }, controller.signal);
                 if (controller.signal.aborted) return;
                 setState({
                     completedKey: fullKey,
                     data: response,
                     error: null,
                 });
-            })
-            .catch((err: unknown) => {
+            } catch (err: unknown) {
                 if (controller.signal.aborted) return;
+                if (err instanceof Error && err.name === 'AbortError') return;
                 if (err instanceof DOMException && err.name === 'AbortError') return;
                 const message =
                     err instanceof Error && err.message && !err.message.includes('Failed to fetch')
@@ -56,7 +57,10 @@ export function useCatalogVentures(params: CatalogVenturesParams): UseCatalogVen
                     data: null,
                     error: message,
                 });
-            });
+            }
+        };
+
+        void loadVentures();
 
         return () => {
             controller.abort();

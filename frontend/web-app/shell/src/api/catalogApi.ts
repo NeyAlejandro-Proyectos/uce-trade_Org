@@ -8,9 +8,21 @@ import type {
 
 const API_URL = import.meta.env.VITE_API_URL ?? '';
 
+async function readJsonObject(response: Response): Promise<Record<string, unknown>> {
+    const raw: unknown = await response.json();
+    return typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+}
+
 async function throwCatalogError(response: Response, fallbackMessage: string): Promise<never> {
-    const problem = await response.json().catch(() => ({}));
-    const detail = (problem.detail ?? problem.message) as string | undefined;
+    const raw: unknown = await response.json().catch(() => null);
+    const problem =
+        typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+    const detail =
+        typeof problem.detail === 'string'
+            ? problem.detail
+            : typeof problem.message === 'string'
+              ? problem.message
+              : undefined;
     throw new Error(detail ?? fallbackMessage);
 }
 
@@ -28,7 +40,7 @@ export async function getCatalogHome(signal?: AbortSignal): Promise<CatalogHomeR
         await throwCatalogError(response, 'Could not load catalog home data. Please try again.');
     }
 
-    const body = (await response.json()) as Partial<CatalogHomeResponse>;
+    const body = (await readJsonObject(response)) as Partial<CatalogHomeResponse>;
 
     return {
         categories: Array.isArray(body.categories) ? body.categories : [],
@@ -70,7 +82,7 @@ export async function getCatalogVentures(
         await throwCatalogError(response, 'Could not load ventures. Please try again.');
     }
 
-    const body = (await response.json()) as Partial<CatalogVenturesResponse>;
+    const body = (await readJsonObject(response)) as Partial<CatalogVenturesResponse>;
 
     return {
         page: typeof body.page === 'number' ? body.page : safePage,
@@ -105,7 +117,7 @@ export async function getSearchSuggest(
         await throwCatalogError(response, 'Could not load search suggestions.');
     }
 
-    const body = (await response.json()) as Partial<SearchSuggestResponse>;
+    const body = (await readJsonObject(response)) as Partial<SearchSuggestResponse>;
 
     return {
         query: typeof body.query === 'string' ? body.query : trimmed,
@@ -127,7 +139,7 @@ export async function getCategories(signal?: AbortSignal): Promise<CategoriesRes
         await throwCatalogError(response, 'Could not load categories.');
     }
 
-    const body = (await response.json()) as Partial<CategoriesResponse>;
+    const body = (await readJsonObject(response)) as Partial<CategoriesResponse>;
 
     return {
         items: Array.isArray(body.items) ? body.items : [],
