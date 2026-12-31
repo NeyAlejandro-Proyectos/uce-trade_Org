@@ -43,6 +43,7 @@ function renderMarketplaceHome(initialEntry = '/home') {
             <LocationProbe />
             <Routes>
                 <Route path="/home" element={<MarketplaceHomePage />} />
+                <Route path="/explorer" element={<div>Explorer View</div>} />
                 <Route path="/login" element={<div>Login View</div>} />
                 <Route path="/profile" element={<div>Profile View</div>} />
                 <Route path="/student/ventures" element={<div>Student Ventures View</div>} />
@@ -110,33 +111,25 @@ describe('MarketplaceHomePage (UT-27)', () => {
         expect(screen.getByText('Venture 8')).toBeInTheDocument();
         expect(screen.queryByText('Venture 9')).not.toBeInTheDocument();
 
-        // Search input and submit work without crashing
-        const searchInput = screen.getByLabelText('Search student ventures');
-        fireEvent.change(searchInput, { target: { value: 'tutoring' } });
-        expect(searchInput).toHaveValue('tutoring');
-        fireEvent.submit(screen.getByRole('search'));
-
-        // Category click navigates to filtered /home URL
+        // Category click navigates to /explorer?categoryId=...
         fireEvent.click(screen.getByRole('button', { name: 'Category 1' }));
-        expect(screen.getByTestId('location')).toHaveTextContent('/home?category=design');
-
-        // Clicking Log in navigates to /login
-        fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
-        expect(screen.getByText('Login View')).toBeInTheDocument();
+        expect(screen.getByTestId('location')).toHaveTextContent('/explorer?categoryId=cat-1');
     });
 
-    it('renders empty states when there are no categories or featured ventures', async () => {
+    it('navigates to /login when clicking Log in while logged out', async () => {
         vi.spyOn(catalogApi, 'getCatalogHome').mockResolvedValueOnce({
             categories: [],
             featured: [],
         });
 
         renderMarketplaceHome();
-
         await waitFor(() =>
             expect(screen.getByText('No categories available right now.')).toBeInTheDocument(),
         );
         expect(screen.getByText('No featured ventures available yet.')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+        expect(screen.getByText('Login View')).toBeInTheDocument();
     });
 
     it('renders error alert and retries fetching when clicking Retry', async () => {
