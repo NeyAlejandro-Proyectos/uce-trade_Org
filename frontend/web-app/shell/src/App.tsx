@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import AuthCallbackPage from './pages/AuthCallbackPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
+import MarketplaceHomePage from './pages/MarketplaceHomePage';
 import ProfilePage from './pages/ProfilePage';
 import StudentSignUpPage from './pages/StudentSignUpPage';
 import StudentVenturesPage from './pages/StudentVenturesPage';
@@ -94,14 +95,7 @@ export default function App() {
                             </RoleGuard>
                         }
                     />
-                    <Route
-                        path="/home"
-                        element={
-                            <RoleGuard allowedRoles={['UCE_CLIENT', 'UCE_STUDENT', 'UCE_ADMIN']}>
-                                <HomePage />
-                            </RoleGuard>
-                        }
-                    />
+                    <Route path="/home" element={<MarketplaceHomePage />} />
                     <Route
                         path="/admin/dashboard"
                         element={

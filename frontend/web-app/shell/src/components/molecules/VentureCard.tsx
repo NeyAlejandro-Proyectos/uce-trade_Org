@@ -24,8 +24,9 @@ type Props = {
 
 // Reusable venture card molecule for Home featured grid (UT-27) and catalog search results (UT-29).
 export default function VentureCard({ venture, onClick }: Props) {
-    const [imageError, setImageError] = useState(false);
-    const showThumbnail = Boolean(venture.thumbnailUrl) && !imageError;
+    const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(null);
+    const showThumbnail =
+        Boolean(venture.thumbnailUrl) && failedThumbnailUrl !== venture.thumbnailUrl;
     const hasRating =
         venture.averageRating !== null &&
         venture.averageRating !== undefined &&
@@ -52,7 +53,7 @@ export default function VentureCard({ venture, onClick }: Props) {
                         component="img"
                         src={venture.thumbnailUrl ?? undefined}
                         alt={venture.title}
-                        onError={() => setImageError(true)}
+                        onError={() => setFailedThumbnailUrl(venture.thumbnailUrl)}
                         sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                 ) : (

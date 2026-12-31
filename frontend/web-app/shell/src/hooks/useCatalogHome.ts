@@ -19,23 +19,29 @@ export function useCatalogHome(): UseCatalogHomeResult {
     useEffect(() => {
         const controller = new AbortController();
 
-        getCatalogHome(controller.signal)
-            .then((response) => {
+        const loadCatalog = async () => {
+            try {
+                const response = await getCatalogHome(controller.signal);
                 if (controller.signal.aborted) return;
                 setData(response);
                 setError(null);
-                setLoading(false);
-            })
-            .catch((err: unknown) => {
+            } catch (err: unknown) {
                 if (controller.signal.aborted) return;
+                if (err instanceof Error && err.name === 'AbortError') return;
                 if (err instanceof DOMException && err.name === 'AbortError') return;
                 const message =
                     err instanceof Error && err.message && !err.message.includes('Failed to fetch')
                         ? err.message
                         : 'Could not reach the server. Please try again.';
                 setError(message);
-                setLoading(false);
-            });
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void loadCatalog();
 
         return () => {
             controller.abort();

@@ -13,12 +13,23 @@ export async function getCatalogHome(signal?: AbortSignal): Promise<CatalogHomeR
     });
 
     if (!response.ok) {
-        const problem = await response.json().catch(() => ({}));
-        const detail = (problem.detail ?? problem.message) as string | undefined;
+        const raw: unknown = await response.json().catch(() => null);
+        const problem =
+            typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+        const detail =
+            typeof problem.detail === 'string'
+                ? problem.detail
+                : typeof problem.message === 'string'
+                  ? problem.message
+                  : undefined;
         throw new Error(detail ?? 'Could not load catalog home data. Please try again.');
     }
 
-    const body = (await response.json()) as Partial<CatalogHomeResponse>;
+    const rawBody: unknown = await response.json();
+    const body =
+        typeof rawBody === 'object' && rawBody !== null
+            ? (rawBody as Partial<CatalogHomeResponse>)
+            : {};
 
     return {
         categories: Array.isArray(body.categories) ? body.categories : [],
